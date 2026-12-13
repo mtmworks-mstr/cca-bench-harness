@@ -1,0 +1,6 @@
+{
+  "interval_turns": 10,
+  "work_interval_turns": 3,
+  "max_prompts_without_update": 3,
+  "work_tool_calls": 5
+}

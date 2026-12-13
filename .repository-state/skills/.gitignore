@@ -1,0 +1,5 @@
+# 既定は追跡しない。追跡する例外だけをここに書く。
+*
+!.gitignore
+!repository-memory/
+!repository-memory/**

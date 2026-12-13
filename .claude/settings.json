@@ -1,0 +1,149 @@
+{
+  "env": {
+    "_COMMENT_AUTO_COMPACT_WINDOW": "自動圧縮の窓を 400k に固定する。.claude/hooks/compact_plus.py の AUTO_COMPACT_WINDOW と連動しているので、変更するときは両方を同じ値にすること。",
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": "400000"
+  },
+  "permissions": {
+    "deny": [
+      "Read(**/.env)",
+      "Read(**/.env.*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|ArtifactData|Artifact|ArtifactComments|NotebookEdit|Write|Edit|MultiEdit|PowerShell|Monitor|EnterWorktree|ExitWorktree|CronCreate|CronDelete|RemoteTrigger|DesignSync",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "root=\"${CLAUDE_PROJECT_DIR:-}\"; if [ ! -f \"$root/.claude/hooks/pretool_guard.py\" ]; then root=\"$(git rev-parse --show-toplevel)\" || exit; fi; CLAUDE_PROJECT_DIR=\"$root\" \"$root/.venv/$(case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) printf Scripts/python.exe;; *) printf bin/python;; esac)\" -X utf8 \"$root/.claude/hooks/pretool_guard.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "statusMessage": "圧縮前の履歴と状態を保存",
+            "command": "root=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}\" && \"$root/.venv/$(case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) printf Scripts/python.exe;; *) printf bin/python;; esac)\" -X utf8 \"$root/.claude/hooks/compact_plus.py\" pre-compact",
+            "timeout": 180
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "root=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}\" && \"$root/.venv/$(case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) printf Scripts/python.exe;; *) printf bin/python;; esac)\" -X utf8 \"$root/.claude/hooks/compact_plus.py\" post-compact",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "root=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}\" && \"$root/.venv/$(case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) printf Scripts/python.exe;; *) printf bin/python;; esac)\" -X utf8 \"$root/.claude/hooks/compact_plus.py\" session-start",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear|compact|fork",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "root=\"${CLAUDE_PROJECT_DIR:-}\"; if [ ! -f \"$root/.claude/hooks/memory_context.py\" ]; then root=\"$(git rev-parse --show-toplevel)\" || exit; fi; \"$root/.venv/$(case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) printf Scripts/python.exe;; *) printf bin/python;; esac)\" -X utf8 \"$root/.claude/hooks/memory_context.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "statusMessage": "サブエージェントの履歴参照先を記録",
+            "command": "root=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}\" && \"$root/.venv/$(case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) printf Scripts/python.exe;; *) printf bin/python;; esac)\" -X utf8 \"$root/.claude/hooks/subagent_history.py\" subagent-stop",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "root=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}\" && \"$root/.venv/$(case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) printf Scripts/python.exe;; *) printf bin/python;; esac)\" -X utf8 \"$root/.claude/hooks/compact_plus.py\" user-prompt-submit",
+            "timeout": 5
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "statusMessage": "履歴の確認方法を案内",
+            "command": "root=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}\" && \"$root/.venv/$(case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) printf Scripts/python.exe;; *) printf bin/python;; esac)\" -X utf8 \"$root/.claude/hooks/subagent_history.py\" user-prompt-submit",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "root=\"${CLAUDE_PROJECT_DIR:-}\"; if [ ! -f \"$root/.claude/hooks/memory_context.py\" ]; then root=\"$(git rev-parse --show-toplevel)\" || exit; fi; \"$root/.venv/$(case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) printf Scripts/python.exe;; *) printf bin/python;; esac)\" -X utf8 \"$root/.claude/hooks/memory_context.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "root=\"${CLAUDE_PROJECT_DIR:-}\"; if [ ! -f \"$root/.claude/hooks/memory_context.py\" ]; then root=\"$(git rev-parse --show-toplevel)\" || exit; fi; \"$root/.venv/$(case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) printf Scripts/python.exe;; *) printf bin/python;; esac)\" -X utf8 \"$root/.claude/hooks/memory_context.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "statusMessage": "経験知の記録を確認",
+            "command": "root=\"${CLAUDE_PROJECT_DIR:-}\"; if [ ! -f \"$root/.claude/hooks/memory_context.py\" ]; then root=\"$(git rev-parse --show-toplevel)\" || exit; fi; \"$root/.venv/$(case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) printf Scripts/python.exe;; *) printf bin/python;; esac)\" -X utf8 \"$root/.claude/hooks/memory_context.py\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}

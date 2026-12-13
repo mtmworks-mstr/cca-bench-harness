@@ -1,0 +1,20 @@
+{
+  "_comment": "Antigravity の run_command 先頭トークン列の接頭辞で ask / deny を決める規則（Codex rules の prefix_rule に相当）。decision は \"prompt\"（確認）か \"forbidden\"（拒否）。match と not_match は自己検査用の例で、`./.venv/Scripts/python.exe -X utf8 .agents/hooks/pretool_guard.py check-rules（POSIX: ./.venv/bin/python）` と単体テストが確認する。_examples は適用されない。パターンはセキュリティ境界ではない。justification は Windows での文字化け防止のため英数字で書く。",
+  "rules": [],
+  "_examples": [
+    {
+      "pattern": ["git", "push"],
+      "decision": "prompt",
+      "justification": "Confirm before sending to the remote",
+      "match": ["git push origin main"],
+      "not_match": ["git status"]
+    },
+    {
+      "pattern": ["git", "push", "origin", "release"],
+      "decision": "forbidden",
+      "justification": "Use the team release procedure for the release branch",
+      "match": ["git push origin release"],
+      "not_match": ["git push origin main"]
+    }
+  ]
+}

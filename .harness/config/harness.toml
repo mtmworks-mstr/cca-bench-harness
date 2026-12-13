@@ -1,0 +1,98 @@
+# このファイルはリポジトリ内ハーネスのスクリプトが読みます。
+# Codex 本体の config.toml ではありません。
+
+[search]
+include = ["*.py", "*.md", "*.toml"]
+exclude_dirs = [".git", ".codex", ".venv", "uv.cache", ".harness-results", "__pycache__"]
+exclude_paths = [".repository-state/skills", ".repository-state/subagent-history", ".repository-state/compact-plus", ".repository-state/memory-context", ".repository-state/memory/index"]
+max_files = 20
+max_file_bytes = 1000000
+context_lines = 5
+max_output_chars = 4000
+
+[structure]
+markdown_dirs = [".repository-docs"]
+required_files = [
+  "AGENTS.md",
+  "README.md",
+  ".repository-docs/index.md",
+  ".repository-docs/architecture.md",
+  ".repository-docs/conventions.md",
+  ".repository-docs/evidence-policy.md",
+  ".repository-docs/setup.md",
+  ".agents/skills/repository-memory/SKILL.md",
+  ".agents/skills/agent-dispatch/examples/claude-code-cli.md",
+  ".agents/skills/agent-dispatch/examples/codex-cli.md",
+  ".repository-state/compact-plus/.gitignore",
+  ".repository-docs/operations/compact-plus.md",
+  ".repository-docs/operations/subagent-history.md",
+  ".repository-docs/operations/repository-knowledge.md",
+  ".repository-docs/operations/parallel-work.md",
+]
+skills = ["delegate-investigate", "delegate-implement", "delegate-review", "delegate-verify"]
+# 役割を持たない Skill。SKILL.md の frontmatter と、SKILL.md・references のリンクだけを検査する（役割の検査はかけない）。
+support_skills = ["repository-memory", "agent-dispatch"]
+# 検査対象の実行環境。--env 省略時（CI 用）は全環境、--env <名前> は共通部分とその環境だけを検査する。
+environments = ["codex", "claude", "antigravity"]
+
+[structure.codex]
+required_files = [
+  ".codex/config.toml",
+  ".codex/hooks.json",
+  ".codex/hooks/subagent_history.py",
+  ".codex/hooks/compact_plus.py",
+  ".codex/hooks/memory_context.py",
+  ".codex/hooks/pretool_guard.py",
+  ".codex/hooks/guard_rules.json",
+]
+
+[structure.claude]
+required_files = [
+  "CLAUDE.md",
+  ".claude/settings.json",
+  ".claude/hooks/subagent_history.py",
+  ".claude/hooks/compact_plus.py",
+  ".claude/hooks/memory_context.py",
+  ".claude/hooks/pretool_guard.py",
+  ".claude/hooks/guard_rules.json",
+]
+# .claude/skills/<名前>/SKILL.md を必須ファイルとし、正本との一致・リンクを検査する Skill
+wrapper_skills = ["delegate-investigate", "delegate-implement", "delegate-review", "delegate-verify", "repository-memory", "agent-dispatch"]
+# disallowedTools に Write と Edit を必須とする役割
+read_only_roles = ["investigate", "review"]
+
+[structure.antigravity]
+required_files = [
+  "GEMINI.md",
+  ".agents/hooks.json",
+  ".agents/hooks/pretool_guard.py",
+  ".agents/hooks/guard_rules.json",
+  ".agents/hooks/memory_context.py",
+]
+# tools に edit_file と write_file を含めない役割
+read_only_roles = ["investigate", "review"]
+
+# 複数の実行環境が読む共通ファイルに、特定環境にしか通じない記述を置かないための補助検査。
+[structure.shared_content]
+files = [
+  "AGENTS.md",
+  ".agents/skills/delegate-*/SKILL.md",
+  ".agents/skills/delegate-*/references/agent-instructions.md",
+  ".agents/skills/repository-memory/SKILL.md",
+  ".agents/skills/repository-memory/references/improvement-loop.md",
+  ".agents/skills/repository-memory/references/recording.md",
+  ".agents/skills/repository-memory/references/long-term.md",
+  ".agents/skills/repository-memory/references/commit.md",
+  ".agents/skills/repository-memory/references/candidate-report.md",
+  ".agents/skills/repository-memory/references/examples.md",
+]
+forbidden = ["fork_turns", "agent.toml", ".codex/", "codex exec", "$delegate-"]
+
+[checks]
+timeout_seconds = 600
+max_output_chars = 4000
+log_dir = ".harness/.harness-results"
+
+[[checks.commands]]
+name = "unit-tests"
+argv = ["{python}", ".harness/tests/daily_suite.py"]

@@ -1,0 +1,811 @@
+{
+  "schema_version": 1,
+  "source_commit": "2b3a08b5c416c0065714690b8a1614e6effb9476",
+  "source_dirty": true,
+  "deployed_at": "2026-12-13T13:16:41.214261+00:00",
+  "files": {
+    ".agents/agents/implement.md": {
+      "sha": "0858372f02067e5e3cd0821c302e20aa953d792d",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/agents/investigate.md": {
+      "sha": "363949571eda91d2b165fb33001c564d3c548251",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/agents/review.md": {
+      "sha": "ba96c21d947529de112fadaefbb9f9fe11c55635",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/agents/verify.md": {
+      "sha": "ee86bc8494d566620c021778e12ebaa4c1d83962",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/hooks.json": {
+      "sha": "36568f543d20ebed1e75dcbdf6883a33f9169f75",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/hooks/guard_rules.json": {
+      "sha": "b0a1cb1cb7bab0c6834d4a5e9441507f796ff989",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/hooks/memory_context.py": {
+      "sha": "b759f4fcf5aea58958413dae856df89b9465690b",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/hooks/pretool_guard.py": {
+      "sha": "03da978e22bc055b8207d4d92da51296f68af894",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/SKILL.md": {
+      "sha": "67401fc3ec74146d3c2968e475757d9c8a841f66",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/examples/claude-code-cli.md": {
+      "sha": "624707652bd93910b43c5bcb717e5fb363711cb2",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/examples/codex-cli.md": {
+      "sha": "658d7912f7ff622113bec1a296a7a79afb4f7e4e",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/examples/execution-records.md": {
+      "sha": "4bfb613f69c9eea2fd26d9b26accb93f1483dd0b",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch.py": {
+      "sha": "cd4fc8a05b14bd161205609e55bc05d9d669c695",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch_core/__init__.py": {
+      "sha": "dabb89fc80b572c82ba9947cafb39e52df874c97",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch_core/adapters/__init__.py": {
+      "sha": "319234b43c6d6211b3c0ecf32ad95b7b67ed14fe",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch_core/adapters/claude.py": {
+      "sha": "1e8df53a36c88ab90d7f08d5cec95cb23241d8b8",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch_core/adapters/codex.py": {
+      "sha": "285879f7597a88bfb338d45eee9fce9481367ce1",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch_core/adapters/transcripts.py": {
+      "sha": "d770f788260a14ced28013bfc1a6ec8899549d9a",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch_core/cli.py": {
+      "sha": "5878746b9703578fc6088ba2c0a98ab60f725d6f",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch_core/common.py": {
+      "sha": "8fa545989ee5fb4fdf09b53ef46bf2bbda1c25b7",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch_core/discovery.py": {
+      "sha": "6c894bf44a3fd09cf3ea51e3bc3bc24aee5d3b2b",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch_core/fsutil.py": {
+      "sha": "ba4afbeecef34cce57abf824a0d770d162f1cdb9",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch_core/guard.py": {
+      "sha": "0165bcf66db272ecc7ad134acaf13c2a75e6479f",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch_core/history.py": {
+      "sha": "bd237831f73a89113f3a7241311a5c7eeb4490d4",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch_core/process.py": {
+      "sha": "519e7251a992fef0c92035b6c0b3a74984aa4f8b",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch_core/registry.py": {
+      "sha": "0ec33dc73afae1fd775dc25bf1ac4e5d5fe72b01",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/agent-dispatch/scripts/dispatch_core/service.py": {
+      "sha": "f04f05f93458d9063b8e7631e33416e4bf1edb3d",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-implement/SKILL.md": {
+      "sha": "c4b22c4b6d76a139bef77ba0df0631d646b99bf7",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-implement/references/agent-instructions.md": {
+      "sha": "da9222204efafdd462bd525b2117a8918097239a",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-implement/references/launch-antigravity.md": {
+      "sha": "b88eb3e6ef794ad65847ac01180748cf8ee85ecb",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-implement/references/launch-claude.md": {
+      "sha": "318837de8e9581b4f16fd1341d9f69d32f492413",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-implement/references/launch-codex.md": {
+      "sha": "e701103a9402be2bc24f5f14c851f79504b6df98",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-investigate/SKILL.md": {
+      "sha": "a8067f2ee5c0ab6b3dc75e1b37a70b41a7fdc91d",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-investigate/references/agent-instructions.md": {
+      "sha": "828eefc07027c371b46dc777f5b50190b4c3f9f4",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-investigate/references/launch-antigravity.md": {
+      "sha": "0c29ce64bb1d94610be37b775c7620129da03ac3",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-investigate/references/launch-claude.md": {
+      "sha": "ca43a58b1e72bc0707838fdfaf70ec75112e8ba3",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-investigate/references/launch-codex.md": {
+      "sha": "2e414b89df40642fb5a43cead801c56b3df5eeff",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-review/SKILL.md": {
+      "sha": "673bb6025795907055856ece4bf60c45afec5725",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-review/references/agent-instructions.md": {
+      "sha": "a9aeb12837d7da8c9b6a486a89d8c595a0d6d1ad",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-review/references/change-impact.md": {
+      "sha": "c4635bc63ad5925bdf9728952a75377a9fa8116b",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-review/references/launch-antigravity.md": {
+      "sha": "3e709b2d299073e4c516fd0a3374919089ae10c6",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-review/references/launch-claude.md": {
+      "sha": "fe33e5ec70dcef5c348bc7daa3b39c9d98b2da57",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-review/references/launch-codex.md": {
+      "sha": "a143497e0256e87c850c4a5bfd4bdc137fe6f67a",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-verify/SKILL.md": {
+      "sha": "9da5158f5a742f183da74099ca011d880b56ecfa",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-verify/references/agent-instructions.md": {
+      "sha": "20edb890c6bfeb9dbe88053c113dc486ddb86ebe",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-verify/references/check-selection.md": {
+      "sha": "0f8fa2766f381d96ba5f5c72482fa696cb9f1750",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-verify/references/launch-antigravity.md": {
+      "sha": "60baf61aa5f06595490e6b6694d895919e108ff1",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-verify/references/launch-claude.md": {
+      "sha": "169322e08dfb1f8ecbdbd0649f2133dad453c89b",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/delegate-verify/references/launch-codex.md": {
+      "sha": "7f17d8959b1311c4576de39d4a0cc56d7c50658e",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/gh-address-comments/LICENSE.txt": {
+      "sha": "7a4a3ea2424c09fbe48d455aed1eaa94d9124835",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/gh-address-comments/SKILL.md": {
+      "sha": "893f799a4649892fcea322e136183a7e4dee3503",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/gh-address-comments/agents/openai.yaml": {
+      "sha": "92271e98a43edea8e5eac512cde9c0b4c954e867",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/gh-address-comments/assets/github-small.svg": {
+      "sha": "828e9d9d1d29e1a525a1aeee5eb1e4162249c77e",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/gh-address-comments/assets/github.png": {
+      "sha": "9a91b9f89b42ad28805b6c3cee36d86e9b8578ed",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/gh-address-comments/scripts/fetch_comments.py": {
+      "sha": "f87b8a3fa472642c677437e63535c63fdbb31c7f",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/repository-memory/SKILL.md": {
+      "sha": "1311d3f973e447f47021d449fa39e4df1e7fab20",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/repository-memory/references/candidate-report.md": {
+      "sha": "9c4ab02fea6444ed7403e9a9706ab9c627ad927d",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/repository-memory/references/commit.md": {
+      "sha": "f3b264ce5f080edf9c2873aa02a107cab0a13997",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/repository-memory/references/examples.md": {
+      "sha": "dddd163e2aff53993ea0e4616a7b067329277195",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/repository-memory/references/improvement-loop.md": {
+      "sha": "d9a69018e32784f429f16c791f72a776d4c334de",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/repository-memory/references/long-term.md": {
+      "sha": "8620bdf2b314c8634c0bae46ad5f95416d8a112f",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/repository-memory/references/recording.md": {
+      "sha": "38d7eb609c7c8dd66bc1b5e31c659a3e3f7931b8",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/repository-memory/references/stop-nudge.json": {
+      "sha": "2d3251ba6abf4e7a856e3af0f46f65e3bcbf2921",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/repository-memory/references/stop-nudge.md": {
+      "sha": "af02ca97ad95c1828ea4d46798ef81b2f73dbf54",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/yeet/LICENSE.txt": {
+      "sha": "13e25df86ce06eb6488e6a6bc5c5847f5dedc352",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/yeet/SKILL.md": {
+      "sha": "451a802f0405b1a672cdc4725ea0e304e3b7de29",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/yeet/agents/openai.yaml": {
+      "sha": "e84be49ddcbf8ed84ba2e2b5db362d621443e36a",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/yeet/assets/yeet-small.svg": {
+      "sha": "54bad23ae33fee3d34ffa4a215468529bfd5c7cb",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/skills/yeet/assets/yeet.png": {
+      "sha": "4ed38ddbc8911fd210475c13c5e5a078dbb03c6b",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/agents/implement.md": {
+      "sha": "dca1648c3381c45fb545fb80dda4630df2e1b122",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/agents/investigate.md": {
+      "sha": "684bd50b1b43cd81cade0a17d88b4a99c553a878",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/agents/review.md": {
+      "sha": "b0fc1cec97b568ecf696aba84f5a18df0511f81d",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/agents/verify.md": {
+      "sha": "3105b0bef1b1366304805d477e607bb2ac0580e8",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/hooks/compact_plus.py": {
+      "sha": "86cc89e36dc7d51a29bdf2c91b47ef5782e55c0c",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/hooks/guard_rules.json": {
+      "sha": "fab347cab3cc84bd27b7ab27b1c9af96a90ce474",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/hooks/memory_context.py": {
+      "sha": "648940fe54cd2d29fa225ddc9363c53ab3634230",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/hooks/pretool_guard.py": {
+      "sha": "c32ad8f8cb6474bea006be70755cd2665a911012",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/hooks/subagent_history.py": {
+      "sha": "8c6bbd29fb710cae14bfdeaae23bf93e35ab6649",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/settings.json": {
+      "sha": "5821f967a02fbdd2bb134153dd0b2eaf2e9dba00",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/skills/agent-dispatch/SKILL.md": {
+      "sha": "2a4f53d6aaf026aca8e4c362c72b067350d5f9c2",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/skills/delegate-implement/SKILL.md": {
+      "sha": "d2cbb70f4f764bbf2100656a26074a79b3c0c1fc",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/skills/delegate-investigate/SKILL.md": {
+      "sha": "02074eb0d8e5917c639c371edcbeeefe677e13c1",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/skills/delegate-review/SKILL.md": {
+      "sha": "af43f1e33000894fd60eee753e51aebd81dc59d0",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/skills/delegate-verify/SKILL.md": {
+      "sha": "9b8979808673f1fed2bd04478b7b6c23450bc039",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/skills/gh-address-comments/SKILL.md": {
+      "sha": "0fe76f7ed547170121725d8970c6ecfdb69579be",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/skills/repository-memory/SKILL.md": {
+      "sha": "98ad0dfc082dd2a022e7a7a85cbc873bef51996c",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".claude/skills/yeet/SKILL.md": {
+      "sha": "0e860fc45609da5981c1dc029bf98fb71b3c7a85",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".codex/agents/implement.toml": {
+      "sha": "56670bd97a25f7f42bfa97ccb1c032c94944d7c2",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".codex/agents/investigate.toml": {
+      "sha": "4fe6e86fa360ffc1fcd22041faa19496b1e9c423",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".codex/agents/review.toml": {
+      "sha": "a4282eaf8d81cf399cd9fdcd4ec53a28de6c8f20",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".codex/agents/verify.toml": {
+      "sha": "14abfce8b72e3efb53be7369dbb6469a7d5ebebf",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".codex/hooks.json": {
+      "sha": "f89de6fee95d589bb1f62ee9b243eb13c011e999",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".codex/hooks/compact_plus.py": {
+      "sha": "b04e22dddc0ae084360c8bdcc5b149f273a9c9fe",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".codex/hooks/guard_rules.json": {
+      "sha": "1d2f104099f136a0745870371148218a005a0142",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".codex/hooks/memory_context.py": {
+      "sha": "ad8c22e1ba8f483849875a3da70dce81a78e8809",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".codex/hooks/pretool_guard.py": {
+      "sha": "0b34ebf3b13134a79851f4a0febaeac30ceaf7cb",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".codex/hooks/subagent_history.py": {
+      "sha": "800c4e8b7f7bc4b0d77b93b1c3d8b80010d9c7a9",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".codex/rules/agent-dispatch.rules": {
+      "sha": "61c3634db88b501f929610aaacbe8ba6b01c8c0a",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/config/harness.toml": {
+      "sha": "bb1a389b76051b4502c62c2744ac81122454d86e",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/scripts/harness.py": {
+      "sha": "a5a37110dd195e741ecd4de22e79bb59d52537e3",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/scripts/inspect_repo.py": {
+      "sha": "8c5539f36b3f4d7b41bdd1dd4fbc8c7532918e2f",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/daily_suite.py": {
+      "sha": "2b264498a8c229f878720e7bfcc01e5ca6835484",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/fixtures/agents/invalid/.agents/skills/investigate/agent.toml": {
+      "sha": "162318b90e8de0a1e0acd0ca23595cfcc224f478",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/fixtures/agents/invalid/.codex/config.toml": {
+      "sha": "9cb799ab2fb344e2cd4def6311b66bb8a2074750",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/fixtures/agents/missing/.codex/config.toml": {
+      "sha": "9cb799ab2fb344e2cd4def6311b66bb8a2074750",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/fixtures/agents/valid/.agents/skills/investigate/agent.toml": {
+      "sha": "35a84e580143f1e207ea92518d0fb722b6885360",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/fixtures/agents/valid/.codex/config.toml": {
+      "sha": "9cb799ab2fb344e2cd4def6311b66bb8a2074750",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/fixtures/agents/valid/.codex/invalid.toml": {
+      "sha": "03a00fcb4162f6c6da590d2d24a1cc240617a229",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/fixtures/broken_repo/AGENTS.md": {
+      "sha": "90e09e787c02730eeb2f54c7dcd8e3b548809bfc",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/fixtures/invalid.toml": {
+      "sha": "16ff95809fcc7aa373a12577df4645c5069214d7",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/fixtures/search/a.md": {
+      "sha": "c0bba7d8c5289885f74bb62d17c57d6baeeab80c",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/fixtures/search/b.md": {
+      "sha": "eb5a316cbd195d26e3f768c7dd8e1b47299e17f8",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/hook_venv_fixture.py": {
+      "sha": "a13b5af21f5c091cb9c250e425294779bc4325ac",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_agent_dispatch.py": {
+      "sha": "88b1dace6f76c50ff35ef2921e9b3ceababba696",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_agent_dispatch_discovery.py": {
+      "sha": "248406e3972d102e51c50f572981c5513dd9f131",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_agent_dispatch_guard.py": {
+      "sha": "97e12ee812a655f19bc16e621d3571eeda23d9ea",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_antigravity_memory_context.py": {
+      "sha": "178b881d5310228a55a91f0b850c44162d4d1856",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_antigravity_pretool_guard.py": {
+      "sha": "1a90923251348f13220e26b822c36cc4ecadcd88",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_claude_compact_plus.py": {
+      "sha": "f242eac44ec76213e2ceca2abc8bfa82507859e0",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_claude_pretool_guard.py": {
+      "sha": "ee25e2f315e62a8ee53439ce93a2bc9ffdf23220",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_claude_subagent_history.py": {
+      "sha": "d51d52fec5cd73038b520ca802c0ab72d8bb6840",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_codex_pretool_guard.py": {
+      "sha": "ed9a370816911a1e876eeee5a435da808419b3dd",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_codex_windows_ascii.py": {
+      "sha": "692f401d87cfc3739f8d6a2d4f0be6c908cbe713",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_compact_plus.py": {
+      "sha": "bc257c21529286c5fb6f84d7fa0458a4aa362a9a",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_harness.py": {
+      "sha": "794d5b07a1eed979b183bf180a60959cc697a253",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_harness_environments.py": {
+      "sha": "3c0e84aed87186d5dce92fcd4c46d718f23863cf",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_memory_build.py": {
+      "sha": "33e7f80b01382ffd7ad0b903a010abe80a27fded",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_memory_context.py": {
+      "sha": "9f602d8daed88d806b6a3ea837726b444976b11d",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_memory_stop.py": {
+      "sha": "9a7e6a9c37b13a3cd65d5583796dcdca3198ef2d",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_subagent_history.py": {
+      "sha": "26fe0518ba6a4c3c5a472e37997cbd1a4c347cf8",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-docs/architecture.md": {
+      "sha": "0036b92adef8c5c9423ae532459261c7b220e264",
+      "kind": "render",
+      "obsolete": false
+    },
+    ".repository-docs/conventions.md": {
+      "sha": "da5617c050292d053dc066d989bcdc1b646b2550",
+      "kind": "render",
+      "obsolete": false
+    },
+    ".repository-docs/evidence-policy.md": {
+      "sha": "fa5c93c1099dbeaed8513dceb18cdfe2f49652cf",
+      "kind": "render",
+      "obsolete": false
+    },
+    ".repository-docs/examples/claude-settings.sample.md": {
+      "sha": "0b08e546d26908f4abbd504febb1b14a71e08943",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-docs/examples/codex-config.sample.toml": {
+      "sha": "9e8c217384307052f91ab1fa1b09d66f9c4ecf7a",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-docs/examples/memory-consolidation-design.md": {
+      "sha": "96e21bb1851cab74ce5cd840d4b3f1ff357d6f37",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-docs/examples/memory-redesign-design.md": {
+      "sha": "20e5482bb96bbae7ec2a4927e6bac8ec472df856",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-docs/examples/memory-workflow.html": {
+      "sha": "d63b4e728c462ffaaf93dd54531ad7fdf00f7463",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-docs/harness-overview.md": {
+      "sha": "67f305ee0b9814332588fa9d8d99048fbc4a75dc",
+      "kind": "render",
+      "obsolete": false
+    },
+    ".repository-docs/index.md": {
+      "sha": "c3a8815aa88dcf448c5dbef0dbcdf8da2f8fed20",
+      "kind": "render",
+      "obsolete": false
+    },
+    ".repository-docs/local/index.md": {
+      "sha": "71a0e77f6a5f2fbc14977e9b2bddf3f3bc9f1e30",
+      "kind": "seed",
+      "obsolete": false
+    },
+    ".repository-docs/operations/compact-plus.md": {
+      "sha": "a03737eea76759eab7f1c3a476487fc481124aa8",
+      "kind": "render",
+      "obsolete": false
+    },
+    ".repository-docs/operations/parallel-work.md": {
+      "sha": "7917b2a45572ee33366907fbd3851b149ec5275c",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-docs/operations/plan-template.md": {
+      "sha": "9c68896e1e6895acf65c648ff51202cd1763bfed",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-docs/operations/repository-knowledge.md": {
+      "sha": "1f649ac206bbc114277b4bca2b34ecf89bfa201f",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-docs/operations/sandbox-verification.md": {
+      "sha": "a7336975de8133d2d82ca47ea5dd45fb3ee6bb40",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-docs/operations/subagent-history.md": {
+      "sha": "2b7b5b6aff11d2bdd20947b1e5eb482b4c76f34f",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-docs/setup.md": {
+      "sha": "25de24a7237fa2a0804eb392cecae583c6f7dcd9",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-state/compact-plus/.gitignore": {
+      "sha": "a68d087bfe51165cfcd71d2185d9d8a94855728a",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-state/memory-context/.gitignore": {
+      "sha": "17c27ad0b9ab3fcd88849b763370c317c17c8f77",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-state/memory/.gitignore": {
+      "sha": "df765b20981d66970161725b0d47be62e4113372",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-state/memory/README.md": {
+      "sha": "02ceaf8beff5ba9aa88646297131a8c0023e6417",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-state/skills/.gitignore": {
+      "sha": "f10112f4fec84695b24ff822b819ad0fd4e216ab",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-state/subagent-history/.gitignore": {
+      "sha": "11b4bb12f5316d10b506a44104228630cf92a52f",
+      "kind": "copy",
+      "obsolete": false
+    }
+  },
+  "regions": {
+    ".codex/config.toml": {
+      "codex-config": {
+        "sha": "1986d67f46111ee5c3a556ea0f028469390b0a0f"
+      }
+    },
+    ".gitignore": {
+      "gitignore": {
+        "sha": "efd0617aaba004cacd04dcb575d1517e1d4a823b"
+      }
+    },
+    "AGENTS.md": {
+      "agents": {
+        "sha": "7523b387ebf2c109c23b59a8ccaf299274c9f765"
+      }
+    },
+    "CLAUDE.md": {
+      "claude": {
+        "sha": "ba6c073880787bfa51a22ebf2cab7a7d5e3579c6"
+      }
+    },
+    "GEMINI.md": {
+      "gemini": {
+        "sha": "d0b798d68ad8e209361b2100fa4359ac379d0988"
+      }
+    },
+    "README.md": {
+      "readme": {
+        "sha": "522ba4fe66435daddbf52a008a4e1abadd92ccbe"
+      }
+    }
+  },
+  "choices": {}
+}

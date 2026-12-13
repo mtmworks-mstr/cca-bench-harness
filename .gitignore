@@ -1,0 +1,16 @@
+# harness:begin id=gitignore sha=efd0617aaba004cacd04dcb575d1517e1d4a823b
+/.harness/.harness-results/
+__pycache__/
+*.py[cod]
+.venv/
+/uv.cache/
+/.claude/settings.local.json
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+*.pfx
+*.key
+# harness:end id=gitignore
+# 導入先の追加設定はこの下に記載します。

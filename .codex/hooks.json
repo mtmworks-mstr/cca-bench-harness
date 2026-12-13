@@ -1,0 +1,148 @@
+{
+  "description": "サブエージェント履歴の案内、compact-plus による状態の保存・復旧、経験知の索引注入と記録の促しを行います。",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "コマンド規則を確認",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && \"$root/.venv/bin/python\" -X utf8 \"$root/.codex/hooks/pretool_guard.py\"",
+            "commandWindows": "$root = (git rev-parse --show-toplevel); if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; if (-not (Test-Path -LiteralPath (Join-Path $root '.venv/Scripts/python.exe') -PathType Leaf)) { [Console]::Error.WriteLine('Missing project Python: .venv/Scripts/python.exe'); exit 1 }; & (Join-Path $root '.venv/Scripts/python.exe') -X utf8 (Join-Path $root '.codex/hooks/pretool_guard.py'); exit $LASTEXITCODE",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PreCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "圧縮前の履歴と状態を保存",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && \"$root/.venv/bin/python\" -X utf8 \"$root/.codex/hooks/compact_plus.py\" pre-compact",
+            "commandWindows": "$root = (git rev-parse --show-toplevel); if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; if (-not (Test-Path -LiteralPath (Join-Path $root '.venv/Scripts/python.exe') -PathType Leaf)) { [Console]::Error.WriteLine('Missing project Python: .venv/Scripts/python.exe'); exit 1 }; & (Join-Path $root '.venv/Scripts/python.exe') -X utf8 (Join-Path $root '.codex/hooks/compact_plus.py') pre-compact; exit $LASTEXITCODE",
+            "timeout": 180
+          }
+        ]
+      }
+    ],
+    "PostCompact": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "圧縮後の復旧状態を記録",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && \"$root/.venv/bin/python\" -X utf8 \"$root/.codex/hooks/compact_plus.py\" post-compact",
+            "commandWindows": "$root = (git rev-parse --show-toplevel); if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; if (-not (Test-Path -LiteralPath (Join-Path $root '.venv/Scripts/python.exe') -PathType Leaf)) { [Console]::Error.WriteLine('Missing project Python: .venv/Scripts/python.exe'); exit 1 }; & (Join-Path $root '.venv/Scripts/python.exe') -X utf8 (Join-Path $root '.codex/hooks/compact_plus.py') post-compact; exit $LASTEXITCODE",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "SessionStart": [
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "圧縮前の状態を復旧",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && \"$root/.venv/bin/python\" -X utf8 \"$root/.codex/hooks/compact_plus.py\" session-start",
+            "commandWindows": "$root = (git rev-parse --show-toplevel); if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; if (-not (Test-Path -LiteralPath (Join-Path $root '.venv/Scripts/python.exe') -PathType Leaf)) { [Console]::Error.WriteLine('Missing project Python: .venv/Scripts/python.exe'); exit 1 }; & (Join-Path $root '.venv/Scripts/python.exe') -X utf8 (Join-Path $root '.codex/hooks/compact_plus.py') session-start; exit $LASTEXITCODE",
+            "timeout": 5,
+            "additionalContextLimit": 0
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear|compact|fork",
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "経験知の索引を読み込み",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && \"$root/.venv/bin/python\" -X utf8 \"$root/.codex/hooks/memory_context.py\"",
+            "commandWindows": "$root = (git rev-parse --show-toplevel); if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; if (-not (Test-Path -LiteralPath (Join-Path $root '.venv/Scripts/python.exe') -PathType Leaf)) { [Console]::Error.WriteLine('Missing project Python: .venv/Scripts/python.exe'); exit 1 }; & (Join-Path $root '.venv/Scripts/python.exe') -X utf8 (Join-Path $root '.codex/hooks/memory_context.py'); exit $LASTEXITCODE",
+            "timeout": 10,
+            "additionalContextLimit": 0
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "サブエージェントの履歴参照先を記録",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && \"$root/.venv/bin/python\" -X utf8 \"$root/.codex/hooks/subagent_history.py\" subagent-stop",
+            "commandWindows": "$root = (git rev-parse --show-toplevel); if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; if (-not (Test-Path -LiteralPath (Join-Path $root '.venv/Scripts/python.exe') -PathType Leaf)) { [Console]::Error.WriteLine('Missing project Python: .venv/Scripts/python.exe'); exit 1 }; & (Join-Path $root '.venv/Scripts/python.exe') -X utf8 (Join-Path $root '.codex/hooks/subagent_history.py') subagent-stop; exit $LASTEXITCODE",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "圧縮後の状態を補完し使用率を確認",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && \"$root/.venv/bin/python\" -X utf8 \"$root/.codex/hooks/compact_plus.py\" user-prompt-submit",
+            "commandWindows": "$root = (git rev-parse --show-toplevel); if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; if (-not (Test-Path -LiteralPath (Join-Path $root '.venv/Scripts/python.exe') -PathType Leaf)) { [Console]::Error.WriteLine('Missing project Python: .venv/Scripts/python.exe'); exit 1 }; & (Join-Path $root '.venv/Scripts/python.exe') -X utf8 (Join-Path $root '.codex/hooks/compact_plus.py') user-prompt-submit; exit $LASTEXITCODE",
+            "timeout": 5,
+            "additionalContextLimit": 0
+          },
+          {
+            "type": "command",
+            "statusMessage": "履歴の確認方法を案内",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && \"$root/.venv/bin/python\" -X utf8 \"$root/.codex/hooks/subagent_history.py\" user-prompt-submit",
+            "commandWindows": "$root = (git rev-parse --show-toplevel); if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; if (-not (Test-Path -LiteralPath (Join-Path $root '.venv/Scripts/python.exe') -PathType Leaf)) { [Console]::Error.WriteLine('Missing project Python: .venv/Scripts/python.exe'); exit 1 }; & (Join-Path $root '.venv/Scripts/python.exe') -X utf8 (Join-Path $root '.codex/hooks/subagent_history.py') user-prompt-submit; exit $LASTEXITCODE",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "経験知の索引と整理の案内を確認",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && \"$root/.venv/bin/python\" -X utf8 \"$root/.codex/hooks/memory_context.py\"",
+            "commandWindows": "$root = (git rev-parse --show-toplevel); if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; if (-not (Test-Path -LiteralPath (Join-Path $root '.venv/Scripts/python.exe') -PathType Leaf)) { [Console]::Error.WriteLine('Missing project Python: .venv/Scripts/python.exe'); exit 1 }; & (Join-Path $root '.venv/Scripts/python.exe') -X utf8 (Join-Path $root '.codex/hooks/memory_context.py'); exit $LASTEXITCODE",
+            "timeout": 10,
+            "additionalContextLimit": 0
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "statusMessage": "サブエージェントに経験知の索引を読み込み",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && \"$root/.venv/bin/python\" -X utf8 \"$root/.codex/hooks/memory_context.py\"",
+            "commandWindows": "$root = (git rev-parse --show-toplevel); if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; if (-not (Test-Path -LiteralPath (Join-Path $root '.venv/Scripts/python.exe') -PathType Leaf)) { [Console]::Error.WriteLine('Missing project Python: .venv/Scripts/python.exe'); exit 1 }; & (Join-Path $root '.venv/Scripts/python.exe') -X utf8 (Join-Path $root '.codex/hooks/memory_context.py'); exit $LASTEXITCODE",
+            "timeout": 10,
+            "additionalContextLimit": 0
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && \"$root/.venv/bin/python\" -X utf8 \"$root/.codex/hooks/memory_context.py\"",
+            "commandWindows": "$root = (git rev-parse --show-toplevel); if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; if (-not (Test-Path -LiteralPath (Join-Path $root '.venv/Scripts/python.exe') -PathType Leaf)) { [Console]::Error.WriteLine('Missing project Python: .venv/Scripts/python.exe'); exit 1 }; & (Join-Path $root '.venv/Scripts/python.exe') -X utf8 (Join-Path $root '.codex/hooks/memory_context.py'); exit $LASTEXITCODE",
+            "timeout": 10,
+            "statusMessage": "経験知の記録を確認"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "pretool-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "read_file|edit_file|write_file|run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --no-cache --project .. --locked --no-sync --offline python -X utf8 hooks/pretool_guard.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "memory-context": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "uv run --no-cache --project .. --locked --no-sync --offline python -X utf8 hooks/memory_context.py",
+        "timeout": 10
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "uv run --no-cache --project .. --locked --no-sync --offline python -X utf8 hooks/memory_context.py",
+        "timeout": 10
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "uv run --no-cache --project .. --locked --no-sync --offline python -X utf8 hooks/memory_context.py",
+        "timeout": 10
+      }
+    ]
+  }
+}

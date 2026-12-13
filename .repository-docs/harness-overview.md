@@ -1,0 +1,120 @@
+# ハーネスの詳細案内
+
+導入手順は [README](../README.md)、保護機構の共通仕様と限界は[構成文書](architecture.md#書込み抑制の範囲と限界)を参照してください。
+
+## 成果物・計画・外部参照の配置
+
+| 配置 | 用途 |
+| --- | --- |
+| `.agents/`・`.codex/`・`.claude/`・`.harness/` | 共有手順、環境別設定、検査機構 |
+| `.repository-docs/` | 現行の設計・運用規約。導入先の主コンテンツと分離 |
+| `docs/` など導入先が定める場所 | 導入先の主成果物。既存構成を維持 |
+| `.repository-state/memory/` | Git 共有のセッション単位の中期記憶と選択された長期経験知 |
+| `.repository-state/` の実行時領域、`.harness/.harness-results/` | 履歴・退避物・検査ログ。既定は Git 管理外。追跡する例外は `.repository-state/skills/.gitignore` で定める（repository-memory Skill の状態） |
+
+外部の資料・抽出物は導入先で承認された保存先に置きます。
+
+配備では配るファイルと領域を `.harness/deployed.lock` に記録します。導入先の追加規定は `.repository-docs/local/index.md`、検査設定は `.harness/config/harness.local.toml` に置き、目印付きファイルの独自の内容は領域の外に置きます。配布記録は導入先の Git で共有します。
+
+## ハーネスの範囲
+
+ハーネスは `.agents/`・`.claude/`・`.codex/`・`.harness/`・`.repository-docs/`・`.repository-state/`・`AGENTS.md`・`CLAUDE.md`・`GEMINI.md` と、ルート README のハーネス案内です。導入先の主成果物はハーネスと区別し、検査対象への追加は導入先の要件に合わせて明示します。
+
+## フォルダとファイルの案内
+
+主要な配置と用途は次のとおりです。設定や手順の詳細は下のリンクから確認できます。
+
+```text
+.
+├── AGENTS.md               # 共通の作業手順の入口（Codex・Antigravity が読む。Claude Code も import する）
+├── CLAUDE.md               # Claude Code の入口（AGENTS.md を import）
+├── GEMINI.md               # Antigravity の入口（固有の補足を記載）
+├── .agents/                # 共通の作業手順と Antigravity の設定
+│   ├── agents/             # Antigravity の 4 役割定義
+│   ├── hooks.json          # Antigravity の PreToolUse ガード・記憶コンテキスト Hook 登録
+│   ├── hooks/              # Antigravity 用 Hook 実装と規則
+│   └── skills/             # 共通の作業手順（正本）と環境別の起動手順
+├── .claude/                # Claude Code の設定（役割定義、Skill ラッパー、履歴・権限制御 Hook）
+│   ├── settings.json       # 権限設定（初期は .env 系の読み取り禁止）と履歴・compact-plus Hook の登録
+│   ├── hooks/              # 履歴・compact-plus・権限制御 Hook の実装と ask / deny 規則
+│   ├── agents/             # 4 役割の定義
+│   └── skills/             # ハーネスの薄いラッパー（4役割、repository-memory、agent-dispatch）
+├── .codex/                 # Codex 本体の設定
+│   ├── config.toml         # サブエージェント共通設定と能力制御の設定例
+│   ├── agents/            # Codex の役割定義
+│   ├── rules/              # サンドボックス外での実行を許可するルール
+│   ├── hooks.json          # 初期有効の履歴・compact-plus Hook
+│   └── hooks/              # 各 Hook の実装と要約資材
+├── .harness/               # このテンプレート独自の検査機構
+│   ├── config/             # 検索範囲・検査コマンドなどの設定
+│   ├── scripts/            # 検索・構造検査・コマンド実行
+│   └── tests/              # ハーネス自身のテスト
+├── .repository-state/     # 共有経験知と Git 管理外の実行時ステート
+│   ├── memory/             # Git 共有の経験知・索引
+│   ├── memory-context/     # Git 管理外の記憶コンテキスト実行状態
+│   ├── compact-plus/       # Git 管理外の圧縮前状態と退避物
+│   ├── skills/             # スキルの実行時ステート（既定は Git 管理外。例外は .gitignore で定める）
+│   └── subagent-history/   # Git 管理外の履歴メタデータ
+├── .repository-docs/      # 現在の構成・運用規約・参考資料
+├── pyproject.toml          # Python 要件と開発環境の設定
+├── .python-version         # 使用する Python バージョン
+├── uv.lock                 # Python 依存関係のロックファイル
+└── .gitignore              # ローカル生成物などの共有除外
+```
+
+### 共通の手順と Codex の役割
+
+- [`AGENTS.md`](../AGENTS.md): Codex と Antigravity が最初に読む案内図で、Claude Code も import します。作業に合う Skill と文書へ導き、役割の起動と親による結果統合を指示します。
+- [`.agents/skills/`](../.agents/skills/): `delegate-investigate`（調査）、`delegate-implement`（実装）、`delegate-review`（レビュー）、`delegate-verify`（検証）の手順です。各 `SKILL.md` が環境共通の進め方を定め、`references/launch-codex.md`・`references/launch-claude.md`・`references/launch-antigravity.md` が環境別の起動手順を定めます。Codex では `.codex/agents/<役割>.toml` がモデル、推論強度、sandbox 設定、担当者向け指示を定めます。対応する役割名は `delegate-` を除いた名前です。[repository-memory](../.agents/skills/repository-memory/SKILL.md) は役割を持たない補助 Skill で、`.harness/config/harness.toml` の `support_skills` が `SKILL.md` の frontmatter と、`SKILL.md`・`references/` のリンクだけを検査します。[agent-dispatch](../.agents/skills/agent-dispatch/SKILL.md) も同じ補助 Skill で、Codex と Claude Code の間で相手側のメインエージェントへ直接依頼し、テーマごとに同じ子セッションを継続する手順とランナー（`scripts/dispatch.py`）を持ちます（Antigravity は対象外）。
+- [`.codex/config.toml`](../.codex/config.toml): サブエージェント共通のプロジェクト設定です。4役割は `.codex/agents/` から個別登録なしで検出されます。承認・サンドボックス・能力制御の設定例もコメントで示します。
+- [`.codex/hooks.json`](../.codex/hooks.json): 初期有効の履歴・compact-plus Hook 設定。実装は [履歴 Hook](../.codex/hooks/subagent_history.py) と [compact-plus Hook](../.codex/hooks/compact_plus.py) です。compact-plus の運用は [専用手順](../.repository-docs/operations/compact-plus.md) を参照してください。
+- Codex の `PreToolUse` は [ガード](../.codex/hooks/pretool_guard.py) と [規則](../.codex/hooks/guard_rules.json) を使います。`rules` は初期状態で空です。`forbidden` のコマンド接頭辞を拒否し、`prompt` の扱いと実配送は未確認です。
+- [Codex 設定サンプル](../.repository-docs/examples/codex-config.sample.toml): 設定項目を調べるときの参考例です。このリポジトリの Codex 設定の正本は `.codex/config.toml`、ハーネス設定の正本は `.harness/config/harness.toml` です。
+
+### Claude Code の手順と役割
+
+- [`CLAUDE.md`](../CLAUDE.md): Claude Code の入口。`AGENTS.md` を import し、Claude 固有の補足だけを置きます。
+- [`.claude/agents/`](../.claude/agents/): `investigate`、`implement`、`review`、`verify` の役割定義です。モデル、推論強度（`effort`）、ツール制限を定め、本文は共通の `SKILL.md` を読む指示だけにしています。
+- [`.claude/skills/`](../.claude/skills/): ハーネスの対象は `.harness/config/harness.toml` が定める4つの `delegate-*`、`repository-memory`、`agent-dispatch` の薄いラッパーです。Claude Code に同名の Skill を公開し、本文は共通正本への相対リンクと Read 指示だけにします。正本の `name` と `description` に引用符を含めて一致させ、正本更新時には同時に同期します。`harness.py` が登録対象のメタデータ、正本参照、本文長を検査します。規約は [運用規約](conventions.md) を参照してください。
+- [`.claude/settings.json`](../.claude/settings.json): 権限設定と Hook の登録です。権限で初期有効なのは `.env` 系の読み取り禁止で、他の例は [Claude 設定サンプル](../.repository-docs/examples/claude-settings.sample.md) にあります。`SubagentStop` と `UserPromptSubmit` に履歴 Hook、`PreCompact`・`PostCompact`・`SessionStart`（matcher `compact`）・`UserPromptSubmit` に compact-plus を登録し、`Bash`・`Artifact` 系などの matcher で `PreToolUse` に権限制御 Hook（[pretool_guard.py](../.claude/hooks/pretool_guard.py)、規則は [guard_rules.json](../.claude/hooks/guard_rules.json)）を登録し、各 command に `"shell": "bash"` を明示します（Windows では Git Bash が必要）。実装は [履歴 Hook](../.claude/hooks/subagent_history.py) と [compact-plus Hook](../.claude/hooks/compact_plus.py)、運用は [履歴の手順](../.repository-docs/operations/subagent-history.md) と [compact-plus の手順](../.repository-docs/operations/compact-plus.md) を参照してください。compact-plus の要約には親と同じ `claude` を `claude -p` で起動します。自動圧縮の窓は `env` の `CLAUDE_CODE_AUTO_COMPACT_WINDOW` で 400000 に固定し、compact-plus の通知の分母（Hook の定数 `AUTO_COMPACT_WINDOW`）と連動させています。変えるときは両方を同じ値にします。
+- 現在の役割定義は、4 役割とも仮設定で `sonnet`（Claude Code のモデル別名）/ `medium` です。`investigate` と `review` は `Write`・`Edit` などを、全役割が追加委譲（`Agent`）を禁止しています。モデルと推論強度は、導入先のアカウントと用途に合わせて変更してください。
+- 読み取り専用の制限は、`disallowedTools` による `Write`・`Edit`・`NotebookEdit` の禁止と、PreToolUse Hook（[pretool_guard.py](../.claude/hooks/pretool_guard.py)）による補完です。読み取り専用の判定は `agent_type` が `investigate` または `review` の呼び出しに適用し、`Bash` を読み取り専用コマンドの許可リスト（`git status|diff|log|show`、`ls`、`cat`、`rg`、`inspect_repo.py` など）に限ります。リダイレクト、コマンドの連結・置換、`rm`・`git push`・`python -c`、テストの実行は拒否され、`Artifact` 系、`PowerShell`、`Monitor` なども拒否します。許可リスト方式ですがパターンによる判定でありセキュリティ境界ではなく、`sort` と `git grep` は許可したオプションの完全一致だけを通し、`git`・`rg`・`tail` の危険な長オプションは省略形（`--out` など）も拒否します。Python の直接起動は `inspect_repo.py`（`search <語>`、`show <パス> <行>`）と `harness.py validate [--env codex|claude]` の既知の形だけで、Python とスクリプトは対象ルートの所定パスに限り、相対パスは Hook 入力の cwd がルートと一致するときだけ許可します。`uv run` は拒否します。`.env` 系（`.env.example` を除く）や `~/.ssh`・`~/.aws`・`/etc/shadow` などを名指しする引数、`tail -f` も拒否します（機密の判定は網羅ではありません）。`git log -p` や `git diff` は許可のままで、`diff.external`・textconv・gpg など設定依存の外部コマンドを呼びうるため、`--no-ext-diff --no-textconv` を付けない限り残る経路です。MCP の書込み系ツールなど Hook の対象外の経路は残ります。起動指示の「実行してはいけない作業」に明記し、制約を報告させます。厳密にしたい環境では、`tools` の許可リスト化や sandbox を併用してください。規則ファイル `guard_rules.json` の `rules` に `pattern`（コマンドの接頭辞）、`decision`（`prompt` は確認、`forbidden` は拒否）、`justification` を書くと全役割とメインセッションの `Bash` に適用されます。`./.venv/Scripts/python.exe .claude/hooks/pretool_guard.py check-rules`（POSIX は `./.venv/bin/python`） で `match`・`not_match` の例を自己検査できます。Windows の Claude Code は Hook の拒否理由の日本語を文字化けさせて表示するため、理由は英数字で書いてください。親のモードが `acceptEdits` などのときは役割側の `permissionMode` が無視されるため、権限の絞り込みは `tools` と `disallowedTools` で行います。
+
+### Antigravity の手順と役割
+
+- [`GEMINI.md`](../GEMINI.md): Antigravity の入口。`AGENTS.md` の自動読込に加えて、固有の補足と非対応機能の代替運用を置きます。
+- [`.agents/agents/`](../.agents/agents/): `investigate`、`implement`、`review`、`verify` の役割定義です。`subagent: true`、`mainAgent: false`、モデル（現在の 4 役割は仮設定で `model: flash`。導入先のアカウントと用途に合わせて変更可能）、`tools` 許可リストを定め、本文は共通の `SKILL.md` を読む指示と制約を置きます。
+- 起動手順と Skill 検出: 起動手順は各 `delegate-*` の `references/launch-antigravity.md` に従います。Antigravity は [`.agents/skills/`](../.agents/skills/) の正本（`SKILL.md`）を直接参照するため、ラッパーは使いません。
+- `tools` を主軸とした権限制御: 全役割から `invoke_subagent` を除外して追加委譲を防ぎ、`investigate` と `review` は `edit_file`・`write_file` も除外して読み取り専用とします。`run_command` 経由の書込み経路や `verify` の書込み先限定（Git 管理外の検査ログのみ）は `tools` だけでは保証できないため、起動指示の「許可する作業」「実行してはいけない作業」と本文で補完します。
+- [`.agents/hooks.json`](../.agents/hooks.json): `PreToolUse` に権限制御 Hook（[pretool_guard.py](../.agents/hooks/pretool_guard.py)、規則は [guard_rules.json](../.agents/hooks/guard_rules.json)）を、`SessionStart`・`PreInvocation`・`Stop` に記憶コンテキスト Hook（[memory_context.py](../.agents/hooks/memory_context.py)）を登録します。各 Hook は `.agents/` を作業ディレクトリとして `--project ..` で実行されるため、`.agents/uv.cache/` の未管理生成を防ぐ目的で `--no-cache` を明示します。この4件は直接起動への移行を保留した例外です。`PreToolUse` 入力には `agent_type` 相当の識別情報がないため役割別のコマンド制限は行わず、`.env` 系（`.env.example` を除く）・機密パス保護と `guard_rules.json` の `run_command` 先頭トークン規則のみを担います（`justification` は Windows での文字化け防止のため英数字で書き、`./.venv/Scripts/python.exe -X utf8 .agents/hooks/pretool_guard.py check-rules`（POSIX は `./.venv/bin/python`） で自己検査できます）。
+- 非対応機能と代替運用: `subagent-history`（`SubagentStop`）・`compact-plus`（`PreCompact` / `PostCompact`）・`SubagentStart`・`agent-dispatch` には非対応です。履歴は `invoke_subagent` が返す `conversationId` と `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`（省略箇所のみ `transcript_full.jsonl`）を直接確認し、子への記憶注入は親が `.repository-state/memory/index.md` から選んで渡し、圧縮対策は段階区切りのセッション分割・手動 `/compact`・計画書や Artifact への外出しで補います。
+
+### 設計、知識、引き継ぎ
+
+- [`.repository-docs/index.md`](../.repository-docs/index.md): 文書の入口。`.repository-docs/architecture.md` に現在の構成、`.repository-docs/conventions.md` に運用規約を置きます。`.repository-docs/examples/` はユーザーが必要に応じて参考資料を保存する場所です。
+- `.repository-state/memory/index.md`: 長期経験知の索引（有効分だけを載せ、注入される入口）。`MEMORY.md` は反映済みを含む全件の一覧（重複判定用）。どちらも追跡しない生成物で、`harness.py memory build` と Hook が作る（[README](../.repository-state/memory/README.md)）。`long-term/` は選択・統合した経験知、`sessions/` はセッション単位の中期記録です。共有適否を確認し、ユーザーが禁止していなければ親が既定で自動更新します。セッション内の短期記憶や Codex・Claude Code・Antigravity の個人用ローカルメモリとは別です。詳細は [保存方針](operations/repository-knowledge.md) を参照してください。
+
+### 検索、検査、開発環境
+
+- [`.harness/config/harness.toml`](../.harness/config/harness.toml): このリポジトリ用 CLI が読む検索範囲、構造要件、検査コマンドの設定。Codex 本体の設定ではありません。
+- [`.harness/scripts/inspect_repo.py`](../.harness/scripts/inspect_repo.py): 候補一覧から必要な行だけを読む検索 CLI。
+- [`.harness/scripts/harness.py`](../.harness/scripts/harness.py): 設定と文書参照を検証し、設定済みコマンドを実行する CLI。
+- [`.harness/tests/`](../.harness/tests/): ハーネス自身のテスト。`check` の初期設定から呼ばれます。
+- [`pyproject.toml`](../pyproject.toml)、[`.python-version`](../.python-version)、[`uv.lock`](../uv.lock): Python の要件、`uv` の設定、依存関係の固定。
+- [`.gitignore`](../.gitignore): ローカル生成物と秘密情報を Git 管理から外す設定。
+
+## 運用中の見直しと更新先
+
+想定外の動作やタスクの変化があれば、原因と必要な制御を確認し、次の場所へ反映します。既存の説明を統合・置換し、同じ指示を複数箇所へ重複させないようにします。
+
+| 更新する内容 | 更新先 |
+|---|---|
+| 確認済みの問題と再発防止の知見 | [`.repository-state/memory/`](../.repository-state/memory/README.md)。反映して正本へ移した知見は、正本側を正とし、記憶は反映済みにする |
+| 確定した設計・運用規約 | [`.repository-docs/`](../.repository-docs/index.md)。共通の入口や親の責務は [`AGENTS.md`](../AGENTS.md) |
+| 役割ごとの作業手順・担当者向け指示 | [各 Skill](../.agents/skills/) の `SKILL.md`（共通）と `references/launch-<環境>.md`（環境別）、各環境の役割定義（`.codex/agents/`・`.claude/agents/`・`.agents/agents/`） |
+| 実行権限・能力・コマンド・Hook の制御 | Codex は [`.codex/`](../.codex/config.toml)（役割別の sandbox 設定は `.codex/agents/`。親の実行時権限は上書きしない）、Claude Code は [`.claude/`](../.claude/settings.json)（役割別の制限は `.claude/agents/`）、Antigravity は [`.agents/hooks.json`](../.agents/hooks.json) と [`.agents/hooks/`](../.agents/hooks/)（役割別のツール制限は `.agents/agents/`） |
+| 検査コマンド・検索範囲・出力上限 | [`.harness/config/harness.toml`](../.harness/config/harness.toml) |
+
+作業の委任と結果統合は [AGENTS.md](../AGENTS.md)、役割ごとの進め方は各 Skill に従います。Codex の役割定義は `.codex/agents/<役割>.toml` に置き、モデル・推論強度・sandbox はそのファイルを正とします。sandbox は `investigate` と `review` が `read-only`、`implement` と `verify` が `workspace-write` です。いずれも導入先のアカウントと用途に合わせて変更できます。親セッションの実行時権限も適用され、役割だけでネットワーク接続が一律に有効になるわけではありません。
+
+変更後は直接影響する範囲を確認します。検査が失敗したら完了条件に関係する原因を調べ、修正後は必要な確認だけを再実行します。`verify` が修正を要する失敗を見つけた場合は、親が要点を `implement` に渡します。記憶では観測と仮説を区別し、長期経験知には根拠と限界を残します。個人の好みや端末固有の情報は Codex・Claude Code・Antigravity のローカルメモリに置きます。複数の親セッションで同時に作業するときの調整は [並行作業の手順](../.repository-docs/operations/parallel-work.md) に従います。

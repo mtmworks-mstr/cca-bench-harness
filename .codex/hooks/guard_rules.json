@@ -1,0 +1,6 @@
+{
+  "rules": [],
+  "_examples": [
+    {"pattern": ["git", "push"], "decision": "forbidden", "justification": "Use the release procedure"}
+  ]
+}

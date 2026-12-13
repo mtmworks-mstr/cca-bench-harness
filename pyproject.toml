@@ -1,0 +1,20 @@
+[project]
+name = "cca-bench-harness"
+# SemVer 0.1.0-alpha.1 (Git tag: v0.1.0-alpha.1) in PEP 440 normalized form
+version = "0.1.0a1"
+description = "Shared harness for comparing Claude Code, Codex, and Antigravity under the same repository workflow settings"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+
+[tool.uv]
+cache-dir = "./uv.cache"
+
+[tool.ruff]
+target-version = "py310"
+
+[dependency-groups]
+dev = [
+    "ruff>=0.17.6",
+    "tomli>=1.1.0; python_version < '3.11'",
+]

@@ -1,0 +1,74 @@
+# harness:begin id=codex-config sha=1986d67f46111ee5c3a556ea0f028469390b0a0f
+## Codex が読むプロジェクト設定。各役割の詳細は対応する Skill に置く。
+## 凡例: 「## 」は説明、「# 」はコメントを外して使う設定行。
+
+## サンドボックス: read-only（読み取り専用）| workspace-write（作業領域へ書き込み）|
+## danger-full-access（サンドボックスなし）。
+sandbox_mode = "workspace-write"
+
+## 承認: on-request（必要時に承認）| never（承認なし）|
+approval_policy = "on-request"
+
+## 承認者: user（本人、既定）| auto_review（自動審査）。
+approvals_reviewer = "auto_review"
+
+## コンテキスト肥大化対策
+model_context_window = 500000
+model_auto_compact_token_limit = 400000
+model_auto_compact_token_limit_scope = "total"
+
+## ツール出力の履歴保存量を制限
+tool_output_token_limit = 8000
+
+## 導入理由：Codex のメインエージェントが default_wait_timeout_ms の設定済みにもかかわらず、
+## 専用の待機ツールを使わず短い clock.sleep を繰り返し、子の作業中の確認・介入と
+## 不要なモデル呼び出しによるトークン消費を増やしたため、その行動の再発を防止する。
+## 完了報告は collaboration.wait_agent() で待ち、待機時間は既存の設定値に委ねる。
+developer_instructions = """
+Provide complete instructions to each subagent when delegating. Then wait for its completion report using collaboration.wait_agent() without arguments. Resume waiting after progress notifications or timeouts.
+While waiting, do not poll status, inspect partial results, send reminders or additional instructions, reassign the task, interrupt the subagent, or perform equivalent actions through other tools. Intervene only upon an explicit user instruction or an explicit request for assistance from the subagent.
+After completion, accept sufficiently supported reports without independently rechecking their evidence or rerunning successful checks.
+"""
+
+## Windows の sandbox 実装: elevated（推奨）| unelevated（代替）。
+## elevated が利用できない場合は unelevated を選ぶ。
+[windows]
+sandbox = "elevated"
+
+## workspace-write 内のコマンド通信を無効化。Web 検索や Apps は対象外。
+[sandbox_workspace_write]
+network_access = false
+
+[features]
+## Subagentからの通知による親エージェントの自動復帰
+wake_on_agent_messages = true
+
+## メールボックス通知による処理中断の遅延
+defer_mailbox_preemption = true
+
+[features.multi_agent_v2]
+enabled = true
+
+## デフォルト待機時間：10分
+default_wait_timeout_ms = 600000
+
+## 最小待機時間：10分
+min_wait_timeout_ms = 600000
+
+## 最大待機時間：60分
+max_wait_timeout_ms = 3600000
+
+## サブエージェント設定（有効。変更不可）
+[agents]
+enabled = true
+max_concurrent_threads_per_session = 3
+
+## codex デフォルトの web-search が先頭数百文字しか取得しない問題への対策
+[mcp_servers.fetch]
+command = "uvx"
+args = ["mcp-server-fetch"]
+
+[mcp_servers.fetch.env]
+PYTHONIOENCODING = "utf-8"
+# harness:end id=codex-config
+# この下にはテーブル（[mcp_servers.<名前>] など）だけを書きます。
