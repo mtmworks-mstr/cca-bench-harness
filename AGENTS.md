@@ -1,19 +1,24 @@
-<!-- harness:begin id=agents sha=7523b387ebf2c109c23b59a8ccaf299274c9f765 -->
+<!-- harness:begin id=agents sha=8679f198afb5ebc23a5532a3fcd73a484dde12ad -->
 # このリポジトリの案内図
 
-このリポジトリはチームで共有する、Codex・Claude Code・Antigravity 共通のハーネスです。作業に関係する入口から辿ってください。
+ハーネスの全体像: [.repository-docs/index.md](.repository-docs/index.md)
+リンク先は作業に必要なものだけを参照する。 
 
 ## サブエージェントの運用規定
 
-- 全体像と操作方法: [README.md](README.md)、[.repository-docs/index.md](.repository-docs/index.md)
-- 詳細構成・配置: [.repository-docs/harness-overview.md](.repository-docs/harness-overview.md)
 - 調査: `delegate-investigate` Skill（[手順](.agents/skills/delegate-investigate/SKILL.md)）
 - 実装: `delegate-implement` Skill（[手順](.agents/skills/delegate-implement/SKILL.md)）
 - レビュー: `delegate-review` Skill（[手順](.agents/skills/delegate-review/SKILL.md)）
 - 検証: `delegate-verify` Skill（[手順](.agents/skills/delegate-verify/SKILL.md)）
 - 長期経験知の索引: `.repository-state/memory/index.md`（生成物。構成は [README](.repository-state/memory/README.md)）
 
-調査・実装・レビュー・検証は該当 Skill の手順に従い、親が担当範囲を渡して結果を統合します。役割の起動と評価の詳細は各 Skill を正本とします。ユーザーが親の直接処理を明示した場合、または指定役割が使えない場合は親が処理し、後者は理由を報告します。
+次の方針で役割を分担します。各 Skill が定める直接処理の例外（小規模な作業、ユーザーによる親の直接処理の明示、指定役割の起動不可）は、これらの方針より優先します。agent-dispatch で起動された子には適用しません。
+
+- 親の役割：ユーザーとの対話、判断と設計、割当と進捗管理、結果の統合に専念します。
+- 委譲：調査・実装・レビュー・検証・修正は、原則として該当 Skill の手順で低コストモデルの子に委譲し、担当範囲を渡して結果を統合します。着手前に各 Skill の起動条件と例外を判断します。
+- 子の起動：3環境の既存の4役割設定を使い、各環境の起動手順（各 Skill の launch-*.md）が定める役割指定とモデル指定に従います。異なるモデルにするのはユーザーまたは適用規則が指定したときだけとし、親の高コストのモデル設定を漫然と継承しません。
+- 費用：設定・実際の利用モデル・実測費用を区別し、確認できない費用優位は断定しません。
+- 正本：役割の起動と評価の詳細は各 Skill に従います。指定役割を起動できなかった場合は理由を報告します。
 
 文書・コードの変更作業は、親が独立した `verify` サブエージェントを起動し、その報告を確認することを完了条件とします。起動条件と例外は `delegate-verify` Skill（[手順](.agents/skills/delegate-verify/SKILL.md)）に従います。
 

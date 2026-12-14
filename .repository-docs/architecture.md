@@ -30,9 +30,9 @@ Skill 名は `delegate-<役割>`、役割名は `investigate`、`implement`、`r
 
 `AGENTS.md` の自動読込に加えて、`GEMINI.md` が Antigravity 固有の補足を担います。役割定義は `.agents/agents/<役割>.md`（`subagent: true`、`mainAgent: false`、仮設定の `model: flash`、`tools` 制限）に置き、本文は共通 `SKILL.md` を読む指示と制約を置きます。Antigravity は `.agents/skills/` を直接探索するためラッパーは不要です。サブエージェントは親の会話履歴を引き継がず、起動時の指示文だけが入力になります。
 
-`.agents/hooks.json` は `PreToolUse`（`.agents/hooks/pretool_guard.py` と `guard_rules.json`）および `SessionStart`・`PreInvocation`・`Stop`（`.agents/hooks/memory_context.py`）を登録します。各 Hook は作業ディレクトリが `.agents/` に固定され、`uv run --no-cache --project ..` で起動します。この4件は直接起動への移行を保留した例外です。
+`.agents/hooks.json` は `PreToolUse`（`.agents/hooks/pretool_guard.py` と `guard_rules.json`）および `SessionStart`・`PreInvocation`・`Stop`（`.agents/hooks/memory_context.py`）を登録します。各 Hook は作業ディレクトリが `.agents/` に固定され、`uv run --no-cache --project ..` で起動します。この4件は直接起動への移行を保留した例外です。`.agents/plugins/` には Antigravity 用 MCP プラグイン（`fetch`：`uvx mcp-server-fetch`）を置き、`investigate` が `call_mcp_tool` で外部一次資料の原文を取得します。
 
-Antigravity の `PreToolUse` 入力には `agent_type` 相当の識別情報がないため、Hook 側で役割別のコマンド制限は行いません。役割制限は `.agents/agents/*.md` の `tools` 許可リスト（全役割から `invoke_subagent` を除外し、`investigate` と `review` は `edit_file`・`write_file` も除外）を第一の防壁とし、共通の `.env` 系・機密パス保護と `guard_rules.json` による `run_command` 先頭トークン規則を `.agents/hooks/pretool_guard.py` が担います。`subagent-history`（`SubagentStop`）・`compact-plus`（`PreCompact` / `PostCompact`）・`SubagentStart`・`agent-dispatch` は非対応であり、履歴確認は `invoke_subagent` が返す `conversationId` と `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`（省略行のみ `transcript_full.jsonl`）の直接参照、子への記憶注入は親が `.repository-state/memory/index.md` から選んで渡す運用、圧縮対策は段階区切りのセッション分割・手動 `/compact`・計画書や Artifact への外出しで補います。
+Antigravity の `PreToolUse` 入力には `agent_type` 相当の識別情報がないため、Hook 側で役割別のコマンド制限は行いません。役割制限は `.agents/agents/*.md` の `tools` 許可リスト（全役割から `invoke_subagent` を除外し、`investigate` と `review` は `edit_file`・`write_file` も除外。MCP ツールは既定の MCP 継承で自動付与されるため `tools` には記載しない）を第一の防壁とし、共通の `.env` 系・機密パス保護と `guard_rules.json` による `run_command` 先頭トークン規則を `.agents/hooks/pretool_guard.py` が担います。`subagent-history`（`SubagentStop`）・`compact-plus`（`PreCompact` / `PostCompact`）・`SubagentStart`・`agent-dispatch` は非対応であり、履歴確認は `invoke_subagent` が返す `conversationId` と `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`（省略行のみ `transcript_full.jsonl`）の直接参照、子への記憶注入は親が `.repository-state/memory/index.md` から選んで渡す運用、圧縮対策は段階区切りのセッション分割・手動 `/compact`・計画書や Artifact への外出しで補います。
 
 ## 共通の設定と検査
 
@@ -48,7 +48,7 @@ Claude Code では、`.claude/settings.json` の `hooks` が `SubagentStop`（ma
 
 ## 外部参照と文書の分離
 
-共通の手順・規約は `.agents/skills/` と `.repository-docs/`、実行環境固有の役割登録・権限・Hook は `.codex/`・`.claude/` と `.agents/agents/`・`.agents/hooks.json`・`.agents/hooks/` に分けます。導入先成果物、計画、経験知、実行時データの配置とファイル一覧は [詳細案内](harness-overview.md) にまとめます。
+共通の手順・規約は `.agents/skills/` と `.repository-docs/`、実行環境固有の役割登録・権限・Hook・MCP プラグインは `.codex/`・`.claude/` と `.agents/agents/`・`.agents/hooks.json`・`.agents/hooks/`・`.agents/plugins/` に分けます。導入先成果物、計画、経験知、実行時データの配置とファイル一覧は [詳細案内](harness-overview.md) にまとめます。
 
 ## 書込み抑制の範囲と限界
 

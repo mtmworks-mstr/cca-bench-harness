@@ -68,6 +68,8 @@ required_files = [
   ".agents/hooks/pretool_guard.py",
   ".agents/hooks/guard_rules.json",
   ".agents/hooks/memory_context.py",
+  ".agents/plugins/fetch/plugin.json",
+  ".agents/plugins/fetch/mcp_config.json",
 ]
 # tools に edit_file と write_file を含めない役割
 read_only_roles = ["investigate", "review"]

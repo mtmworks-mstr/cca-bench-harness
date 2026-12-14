@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "source_commit": "2b3a08b5c416c0065714690b8a1614e6effb9476",
+  "source_commit": "34cfeaa04c1b711ca4132a00e8c55b59c8b9e983",
   "source_dirty": true,
-  "deployed_at": "2026-12-13T13:16:41.214261+00:00",
+  "deployed_at": "2026-12-14T14:57:52.576984+00:00",
   "files": {
     ".agents/agents/implement.md": {
       "sha": "0858372f02067e5e3cd0821c302e20aa953d792d",
@@ -10,7 +10,7 @@
       "obsolete": false
     },
     ".agents/agents/investigate.md": {
-      "sha": "363949571eda91d2b165fb33001c564d3c548251",
+      "sha": "5f799ee196bc512473443ee8e295581f0955f062",
       "kind": "copy",
       "obsolete": false
     },
@@ -41,6 +41,16 @@
     },
     ".agents/hooks/pretool_guard.py": {
       "sha": "03da978e22bc055b8207d4d92da51296f68af894",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/plugins/fetch/mcp_config.json": {
+      "sha": "5d19271a2e6f813dff849a20aa56a2b88b9d863f",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".agents/plugins/fetch/plugin.json": {
+      "sha": "d47a0d0e7abdf7704777030dd9a1edb52552355d",
       "kind": "copy",
       "obsolete": false
     },
@@ -140,7 +150,7 @@
       "obsolete": false
     },
     ".agents/skills/delegate-implement/SKILL.md": {
-      "sha": "c4b22c4b6d76a139bef77ba0df0631d646b99bf7",
+      "sha": "f92c670474bb46250840019094fd49ca72af0641",
       "kind": "copy",
       "obsolete": false
     },
@@ -165,7 +175,7 @@
       "obsolete": false
     },
     ".agents/skills/delegate-investigate/SKILL.md": {
-      "sha": "a8067f2ee5c0ab6b3dc75e1b37a70b41a7fdc91d",
+      "sha": "21ae830c75e069aa6b95ed26c1a98549a81d6769",
       "kind": "copy",
       "obsolete": false
     },
@@ -175,7 +185,7 @@
       "obsolete": false
     },
     ".agents/skills/delegate-investigate/references/launch-antigravity.md": {
-      "sha": "0c29ce64bb1d94610be37b775c7620129da03ac3",
+      "sha": "522cad547e65c7a4026bb079178fef1546c39f40",
       "kind": "copy",
       "obsolete": false
     },
@@ -190,7 +200,7 @@
       "obsolete": false
     },
     ".agents/skills/delegate-review/SKILL.md": {
-      "sha": "673bb6025795907055856ece4bf60c45afec5725",
+      "sha": "09238e2d3f8c8aa983bd278dbef7044a081a1152",
       "kind": "copy",
       "obsolete": false
     },
@@ -220,7 +230,7 @@
       "obsolete": false
     },
     ".agents/skills/delegate-verify/SKILL.md": {
-      "sha": "9da5158f5a742f183da74099ca011d880b56ecfa",
+      "sha": "07e7adaf5c30a30701d99c9ea0a9d118e160b0e8",
       "kind": "copy",
       "obsolete": false
     },
@@ -495,7 +505,7 @@
       "obsolete": false
     },
     ".harness/config/harness.toml": {
-      "sha": "bb1a389b76051b4502c62c2744ac81122454d86e",
+      "sha": "b0184794c5793353fccad399d10ae299485be662",
       "kind": "copy",
       "obsolete": false
     },
@@ -655,12 +665,12 @@
       "obsolete": false
     },
     ".repository-docs/architecture.md": {
-      "sha": "0036b92adef8c5c9423ae532459261c7b220e264",
+      "sha": "7a07c53b218c60fccc0d894b1d733799daca4a06",
       "kind": "render",
       "obsolete": false
     },
     ".repository-docs/conventions.md": {
-      "sha": "da5617c050292d053dc066d989bcdc1b646b2550",
+      "sha": "df196c074435f9157415abf8ef528e1c74ccc0f5",
       "kind": "render",
       "obsolete": false
     },
@@ -695,7 +705,7 @@
       "obsolete": false
     },
     ".repository-docs/harness-overview.md": {
-      "sha": "67f305ee0b9814332588fa9d8d99048fbc4a75dc",
+      "sha": "be4b13062c2a1e1e380bf4af5cdba867ce362dc2",
       "kind": "render",
       "obsolete": false
     },
@@ -740,7 +750,7 @@
       "obsolete": false
     },
     ".repository-docs/setup.md": {
-      "sha": "25de24a7237fa2a0804eb392cecae583c6f7dcd9",
+      "sha": "b5f14a0b737db0a53b6a51710dcd2f68c147bcec",
       "kind": "copy",
       "obsolete": false
     },
@@ -788,7 +798,7 @@
     },
     "AGENTS.md": {
       "agents": {
-        "sha": "7523b387ebf2c109c23b59a8ccaf299274c9f765"
+        "sha": "8679f198afb5ebc23a5532a3fcd73a484dde12ad"
       }
     },
     "CLAUDE.md": {
@@ -803,9 +813,11 @@
     },
     "README.md": {
       "readme": {
-        "sha": "522ba4fe66435daddbf52a008a4e1abadd92ccbe"
+        "sha": "bb9cb9c3169085131a68897dab5c63101ed2beeb"
       }
     }
   },
-  "choices": {}
+  "choices": {
+    ".python-version": "3.10"
+  }
 }

@@ -1,27 +1,99 @@
-<!-- harness:begin id=readme sha=522ba4fe66435daddbf52a008a4e1abadd92ccbe -->
+<!-- harness:begin id=readme sha=bb9cb9c3169085131a68897dab5c63101ed2beeb -->
 ## ハーネス
 
-このリポジトリには、Codex・Claude Code・Antigravity が共通で使うハーネスが入っています。環境構築と検査コマンドは `.repository-docs/setup.md` を参照してください。
+このリポジトリには、Codex・Claude Code・Antigravity が共通で使うハーネスが入っています。作業手順による抑制と実行権限による制御を組み合わせ、指示された範囲を超えた変更や誤操作を抑えながら作業を進められます。
 
-### ハーネスの変更と追加
+### クイックスタート
 
-ハーネス部分は変更しないでください。`.harness/deployed.lock` の `files` に記録された copy・render のファイル（seed と obsolete を除く）と、各ファイルの `harness:begin` から `harness:end` までの内側が対象です。編集すると次の配備で衝突し、人の判断が必要になります。`pyproject.toml`・`uv.lock`・`.python-version` は導入先の所有です。
+導入直後は次の 3 ステップで準備と動作確認を行います。
 
-- 導入先の規定、Skill の例外、文書へのリンクは `.repository-docs/local/index.md` に書き、案内図への追記は `AGENTS.md` の領域の外に書きます。
-- 検索除外、追加の検査、独自の Skill や文書のディレクトリは `.harness/config/harness.local.toml` に設定します。独自の Skill は `.agents/skills/<名前>/` に置き、必要なら `structure.skills` などに登録します。
-- local 設定では `search.exclude_dirs`・`search.exclude_paths`、`structure.markdown_dirs`・`structure.required_files`・`structure.skills`・`structure.support_skills`・`structure.codex.required_files`・`structure.claude.required_files`・`structure.claude.wrapper_skills`・`structure.antigravity.required_files`・`structure.shared_content.files`、`checks.commands` の配列が既定値に連結されます。`structure.claude.read_only_roles`・`structure.antigravity.read_only_roles` と `structure.shared_content.forbidden` は変更できません。`structure.environments` は空でない部分集合への縮小のみ可能です。それ以外の値は置換し、テーブルは再帰的に統合します。利用しない環境がある場合も、文書の参照を保つため全環境の配布ファイルを残し、`structure.environments` を利用する環境だけに縮小します。参照先のファイルを除去すると `validate` はリンク切れで失敗します。
-- Codex の設定は `.codex/config.toml` の領域の外に `[mcp_servers.<名前>]` などのテーブルだけを書きます。ルートの値を変更したい場合は配備元へ提案します。Claude Code の個人設定は `.claude/settings.local.json` に置き、共有設定 `.claude/settings.json` の変更は配備元へ提案します。Antigravity の個人設定・ローカル状態はローカル環境に置き、`GEMINI.md` への追記は領域の外に書きます。ハーネス自体の修正も配備元へ提案します。
+1. **環境構築と Hook 有効化**: [.repository-docs/setup.md](.repository-docs/setup.md) の手順で仮想環境を作成し、利用する実行環境の Hook と役割モデルを有効化します。
+2. **構造とテストの検査**: リポジトリのルートで `harness.py validate` と `harness.py check` を実行し、必須ファイル・参照リンク・単体テストが成功することを確認します。
+3. **導入先の設定調整（必要時）**: 検索除外・追加検査・利用環境の絞り込みが必要な場合は、`.harness/config/harness.local.toml` と `.repository-docs/local/index.md` に設定します。
 
-`.harness/deployed.lock` は導入先の Git で共有し、手で編集・削除しないでください。変更すると次の配備で未編集の判定ができなくなります。導入後は `.repository-docs/setup.md` に従い `validate` と `check` を実行します。
+### 実装されている主な機能
 
-### 文書と配置の入口
+| 機能 | 概要 | Codex | Claude Code | Antigravity |
+| --- | --- | --- | --- | --- |
+| **4役割サブエージェント委譲・作業前報告** | 親が調査・実装・レビュー・検証の 4 役割へ委譲し結果を統合。各ターン冒頭に変更許可の有無を作業前報告で明示 | 対応 | 対応 | 対応 |
+| **誤操作ガード Hook（`PreToolUse`）** | コマンド規則や `.env`・機密パスの保護を実行前に検査（補助機能でありセキュリティ境界ではない。詳細は [構成文書](.repository-docs/architecture.md#書込み抑制の範囲と限界)） | 対応（コマンド規則） | 対応（読取り専用役割の制限・`.env` の `Read` 拒否・コマンド規則） | 対応（`.env`・機密パス保護・コマンド規則。役割制限は `tools` 許可リスト） |
+| **チーム共有の経験知管理（`repository-memory`）** | セッションの中期記憶・長期経験知を管理し、開始時に索引を自動注入 | 対応（`SessionStart` / `SubagentStart` / `Stop`） | 対応（`SessionStart` / `SubagentStart` / `Stop`） | 一部代替（`SubagentStart` 非対応のため親が `.repository-state/memory/index.md` から選択渡し） |
+| **会話圧縮の保全・復旧（`compact-plus`）** | 圧縮前に履歴バックアップと状態要約を保存し、圧縮後に復旧情報を注入 | 対応（自動 Hook） | 対応（自動 Hook） | 代替運用（段階区切りの分割・手動 `/compact`・計画書外出し） |
+| **サブエージェント履歴管理（`subagent-history`）** | サブエージェント終了時に参照先を記録し、必要時に `list` / `show` CLI で確認 | 対応（自動 Hook・CLI） | 対応（自動 Hook・CLI） | 代替運用（`conversationId` と `transcript.jsonl` を直接参照） |
+| **異種 CLI 間直接依頼（`agent-dispatch`）** | Codex と Claude Code の間で相手側メインエージェントへ直接依頼し、セッションを継続 | 対応 | 対応 | 非対応（対象外） |
+| **検索・構造検査 CLI** | 候補絞り込み検索（[`inspect_repo.py`](.harness/scripts/inspect_repo.py)）と構造検査・コマンド実行（[`harness.py`](.harness/scripts/harness.py)） | 対応 | 対応 | 対応 |
 
-- 詳細構成は `.repository-docs/harness-overview.md`、文書索引は `.repository-docs/index.md`、構成は `.repository-docs/architecture.md`、運用規約は `.repository-docs/conventions.md` を参照します。
-- 記憶は `.repository-state/memory/README.md` を参照します。長期経験知の索引 `.repository-state/memory/index.md` と全件一覧 `.repository-state/memory/MEMORY.md` は生成物です。
+> [!NOTE]
+> **利用前に知っておくこと（ナレッジ収集の「記録の促し」）**
+>
+> 3 環境とも初期有効の `Stop` Hook により、**一定ターン（既定 10 ターン）ごと**、または編集・エラー・サブエージェント使用・5 回以上のツール呼出しなどの**作業兆候があるターン（初回兆候時は即時、以降は既定 3 ターン間隔）**に、summary 未更新のまま**合計最大 3 回**まで、エージェントへ経験知の記録を促す指示が自動送出されます（チャット上に記録確認・促しとして現れることがあります）。
+>
+> - **頻度変更・実質停止**: [.agents/skills/repository-memory/references/stop-nudge.json](.agents/skills/repository-memory/references/stop-nudge.json) の各キーを **1 以上の整数** に変更します（`0` 以下を指定すると初期値に戻るため、実質停止したい場合は極端に大きい整数を指定します）。※ このファイルはハーネス配布対象（`.harness/deployed.lock` 記録対象）のため、変更すると次回の再配備で衝突（`conflict`）になります。再配備時は差分を確認して調整値を引き継いでください。
+> - **セッション単位の抑止**: チャット内で「このセッションでは保存しない」等と明示すれば、そのセッションでの記録保存を止められます。
+
+### ユーザー定義の規定・指示書・設定の置き場
+
+再配備時の衝突を防ぐため、ハーネスが管理する領域と導入先が編集する領域を明確に分けています。
+
+```mermaid
+flowchart LR
+  subgraph Harness["ハーネス管理領域（編集不可・再配備で衝突）"]
+    H1["copy・render ファイル（.harness/deployed.lock 記録対象）"]
+    H2["目印付きファイルの内側（harness:begin 〜 harness:end）"]
+    H3[".harness/deployed.lock 本体（手動編集・削除禁止）"]
+  end
+  subgraph Custom["導入先カスタマイズ領域（自由に追加・編集可）"]
+    C1["独自規定・例外: .repository-docs/local/index.md"]
+    C2["追記領域: AGENTS.md / CLAUDE.md / GEMINI.md の harness:end 外側"]
+    C3["検査・環境設定: .harness/config/harness.local.toml"]
+    C4["独自 Skill: .agents/skills/独自Skill名/"]
+    C5["導入先所有: pyproject.toml / uv.lock / .python-version"]
+    C6["環境設定・個人設定: .codex/config.toml 外側 / .claude/settings.local.json"]
+  end
+```
+
+#### 目的別カスタマイズ逆引き表
+
+| 目的 | 置き場と書き方 | 備考・制約 |
+| --- | --- | --- |
+| プロジェクト独自の規定・指示書・Skill 例外・独自文書リンク | `.repository-docs/local/index.md` | 導入先が管理する規定ファイル |
+| エージェント共通の案内・指示の追記 | [`AGENTS.md`](AGENTS.md) | `<!-- harness:end id=agents -->` より下に追記 |
+| Claude Code / Antigravity 固有の指示の追記 | [`CLAUDE.md`](CLAUDE.md) / [`GEMINI.md`](GEMINI.md) | 各ファイルの `harness:end` より下に追記 |
+| 検索除外・追加検査・利用環境の絞り込み・独自 Skill 登録 | `.harness/config/harness.local.toml` | 詳細と全キーのマージ規則は [ローカル設定のマージ規則](.repository-docs/harness-overview.md#ローカル設定のマージ規則) を参照 |
+| 独自 Skill 本体 | `.agents/skills/<名前>/` | 必要に応じて `.harness/config/harness.local.toml` の `structure.skills` 等へ登録 |
+| Codex の MCP・設定テーブル追加 | [`.codex/config.toml`](.codex/config.toml) | `# harness:end id=codex-config` より下に `[mcp_servers.<名前>]` 等のテーブルのみ追加。ルート値変更は配備元へ提案 |
+| 個人設定（Git 非共有） | `.claude/settings.local.json`、Antigravity ローカル設定 | 共有設定（[`.claude/settings.json`](.claude/settings.json)）やハーネス自体の修正は配備元へ提案 |
+
+> **編集禁止対象と導入先所有**
+> - **変更禁止**: `.harness/deployed.lock` の `files` に記録された copy・render のファイル（seed と obsolete を除く）と、各ファイルの `harness:begin` から `harness:end` までの内側。編集すると次回配備で衝突します。`.harness/deployed.lock` 自体も手動で編集・削除しないでください。
+> - **導入先所有**: `pyproject.toml`・`uv.lock`・`.python-version` は導入先の所有です。
+> - **利用しない環境がある場合**: 文書の参照切れで `validate` が失敗するのを防ぐため、全環境の配布ファイルは残し、`.harness/config/harness.local.toml` の `structure.environments` で利用する環境だけに絞り込みます。
+
+### ドキュメントの入口
+
+| 目的 | 参照先 |
+| --- | --- |
+| 環境構築・Hook 有効化・検査コマンド・Python 3.10 対応 | [.repository-docs/setup.md](.repository-docs/setup.md) |
+| 詳細構成・ファイル一覧・ローカル設定のマージ規則・更新先 | [.repository-docs/harness-overview.md](.repository-docs/harness-overview.md) |
+| 運用文書の索引 | [.repository-docs/index.md](.repository-docs/index.md) |
+| ハーネスの情報の流れ・各環境の権限制御と限界 | [.repository-docs/architecture.md](.repository-docs/architecture.md) |
+| 運用規約（変更・検索・検査・セッション分割） | [.repository-docs/conventions.md](.repository-docs/conventions.md) |
+| 経験知・記憶フォルダの構成と生成物の扱い | [.repository-state/memory/README.md](.repository-state/memory/README.md) |
+
+※ 長期経験知の索引 `.repository-state/memory/index.md` と全件一覧 `.repository-state/memory/MEMORY.md` は Hook・CLI が生成する追跡対象外ファイルです。
 
 ### Git で共有する範囲
 
-- 共有するもの: `AGENTS.md`、`CLAUDE.md`、`GEMINI.md`、`.agents/agents/`・`hooks.json`・`hooks/`・`skills/`、`.claude/settings.json`・`agents/`・`skills/`・`hooks/`、`.codex/` の設定と Hook、`.harness/config/`・`scripts/`・`tests/`・`deployed.lock`、`.repository-docs/`、`.repository-state/memory/`（索引などの生成物を除く）、`.repository-state/skills/.gitignore` と、それが例外として定めるファイル、`pyproject.toml`、`.python-version`、`uv.lock`、`.gitignore`。
-- 共有しないもの: `.harness/.harness-results/`、`.venv/`、`__pycache__/`、`.env` と `.env.*`、秘密鍵や証明書、`.claude/settings.local.json`、`.repository-state/` の実行時ファイル（`skills/` は `.gitignore` が定める例外を除く）と、記憶の生成物（`index.md`・`index/`・`MEMORY.md`・`.build-state.json`）。認証情報、個人設定、生ログはローカルに置きます。
-- 共有対象の文書や設定にも、秘密、個人情報、生ログを混ぜないでください。例外は、記憶の front matter `author` の git ユーザー名だけです（コミットの author と同じ値で、Git 履歴で共有済み）。コミット前に変更内容を確認してください。
+| カテゴリ | 共有する（Git 追跡対象） | 共有しない（ローカル専用・生成物） |
+| --- | --- | --- |
+| **指示・入口・文書** | `AGENTS.md`、`CLAUDE.md`、`GEMINI.md`、`.repository-docs/`（`local/index.md` を含む） | — |
+| **環境設定・Hook・Skill** | `.agents/agents/`・`hooks.json`・`hooks/`・`plugins/`・`skills/`、`.claude/settings.json`・`agents/`・`skills/`・`hooks/`、`.codex/` の設定と Hook | `.claude/settings.local.json`、Antigravity 個人ローカル設定 |
+| **ハーネス本体・配布記録** | `.harness/config/`・`scripts/`・`tests/`・`deployed.lock` | `.harness/.harness-results/` |
+| **経験知・記憶** | `.repository-state/memory/`（本文と `README.md`・`.gitignore`）、`.repository-state/skills/.gitignore` とそれが例外として定めるファイル | `.repository-state/memory/` の生成物（`index.md`・`index/`・`MEMORY.md`・`.build-state.json`） |
+| **実行時状態・環境** | `pyproject.toml`、`.python-version`、`uv.lock`、`.gitignore` | `.repository-state/` の実行時ファイル（`skills/` の例外を除く）、`.venv/`、`__pycache__/`、`.env` と `.env.*`、秘密鍵・証明書 |
+
+> [!WARNING]
+> **秘密情報・個人情報・生ログの混入禁止**
+>
+> 共有対象の文書や設定・記憶にも、秘密情報、個人情報、生ログを混ぜないでください（例外は記憶の front matter `author` に書く git ユーザー名のみです）。認証情報、個人設定、生ログはローカルに置き、コミット前に変更内容を確認してください。
 <!-- harness:end id=readme -->

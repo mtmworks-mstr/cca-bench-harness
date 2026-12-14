@@ -33,6 +33,7 @@
 │   ├── agents/             # Antigravity の 4 役割定義
 │   ├── hooks.json          # Antigravity の PreToolUse ガード・記憶コンテキスト Hook 登録
 │   ├── hooks/              # Antigravity 用 Hook 実装と規則
+│   ├── plugins/            # Antigravity 用 MCP プラグイン（fetch）
 │   └── skills/             # 共通の作業手順（正本）と環境別の起動手順
 ├── .claude/                # Claude Code の設定（役割定義、Skill ラッパー、履歴・権限制御 Hook）
 │   ├── settings.json       # 権限設定（初期は .env 系の読み取り禁止）と履歴・compact-plus Hook の登録
@@ -85,7 +86,8 @@
 - [`GEMINI.md`](../GEMINI.md): Antigravity の入口。`AGENTS.md` の自動読込に加えて、固有の補足と非対応機能の代替運用を置きます。
 - [`.agents/agents/`](../.agents/agents/): `investigate`、`implement`、`review`、`verify` の役割定義です。`subagent: true`、`mainAgent: false`、モデル（現在の 4 役割は仮設定で `model: flash`。導入先のアカウントと用途に合わせて変更可能）、`tools` 許可リストを定め、本文は共通の `SKILL.md` を読む指示と制約を置きます。
 - 起動手順と Skill 検出: 起動手順は各 `delegate-*` の `references/launch-antigravity.md` に従います。Antigravity は [`.agents/skills/`](../.agents/skills/) の正本（`SKILL.md`）を直接参照するため、ラッパーは使いません。
-- `tools` を主軸とした権限制御: 全役割から `invoke_subagent` を除外して追加委譲を防ぎ、`investigate` と `review` は `edit_file`・`write_file` も除外して読み取り専用とします。`run_command` 経由の書込み経路や `verify` の書込み先限定（Git 管理外の検査ログのみ）は `tools` だけでは保証できないため、起動指示の「許可する作業」「実行してはいけない作業」と本文で補完します。
+- `tools` を主軸とした権限制御: 全役割から `invoke_subagent` を除外して追加委譲を防ぎ、`investigate` と `review` は `edit_file`・`write_file` も除外して読み取り専用とします（`call_mcp_tool` などの MCP ツールは既定の MCP 継承で自動付与されるため、`tools` には記載しません）。`run_command` 経由の書込み経路や `verify` の書込み先限定（Git 管理外の検査ログのみ）は `tools` だけでは保証できないため、起動指示の「許可する作業」「実行してはいけない作業」と本文で補完します。
+- [`.agents/plugins/`](../.agents/plugins/): Antigravity 用 MCP プラグインを置きます。[`fetch`](../.agents/plugins/fetch/mcp_config.json) プラグインは `uvx mcp-server-fetch` を起動し、`investigate` が `call_mcp_tool`（`fetch_fetch` / `fetch`）で外部一次資料の原文を取得します。
 - [`.agents/hooks.json`](../.agents/hooks.json): `PreToolUse` に権限制御 Hook（[pretool_guard.py](../.agents/hooks/pretool_guard.py)、規則は [guard_rules.json](../.agents/hooks/guard_rules.json)）を、`SessionStart`・`PreInvocation`・`Stop` に記憶コンテキスト Hook（[memory_context.py](../.agents/hooks/memory_context.py)）を登録します。各 Hook は `.agents/` を作業ディレクトリとして `--project ..` で実行されるため、`.agents/uv.cache/` の未管理生成を防ぐ目的で `--no-cache` を明示します。この4件は直接起動への移行を保留した例外です。`PreToolUse` 入力には `agent_type` 相当の識別情報がないため役割別のコマンド制限は行わず、`.env` 系（`.env.example` を除く）・機密パス保護と `guard_rules.json` の `run_command` 先頭トークン規則のみを担います（`justification` は Windows での文字化け防止のため英数字で書き、`./.venv/Scripts/python.exe -X utf8 .agents/hooks/pretool_guard.py check-rules`（POSIX は `./.venv/bin/python`） で自己検査できます）。
 - 非対応機能と代替運用: `subagent-history`（`SubagentStop`）・`compact-plus`（`PreCompact` / `PostCompact`）・`SubagentStart`・`agent-dispatch` には非対応です。履歴は `invoke_subagent` が返す `conversationId` と `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`（省略箇所のみ `transcript_full.jsonl`）を直接確認し、子への記憶注入は親が `.repository-state/memory/index.md` から選んで渡し、圧縮対策は段階区切りのセッション分割・手動 `/compact`・計画書や Artifact への外出しで補います。
 
@@ -112,9 +114,20 @@
 | 確認済みの問題と再発防止の知見 | [`.repository-state/memory/`](../.repository-state/memory/README.md)。反映して正本へ移した知見は、正本側を正とし、記憶は反映済みにする |
 | 確定した設計・運用規約 | [`.repository-docs/`](../.repository-docs/index.md)。共通の入口や親の責務は [`AGENTS.md`](../AGENTS.md) |
 | 役割ごとの作業手順・担当者向け指示 | [各 Skill](../.agents/skills/) の `SKILL.md`（共通）と `references/launch-<環境>.md`（環境別）、各環境の役割定義（`.codex/agents/`・`.claude/agents/`・`.agents/agents/`） |
-| 実行権限・能力・コマンド・Hook の制御 | Codex は [`.codex/`](../.codex/config.toml)（役割別の sandbox 設定は `.codex/agents/`。親の実行時権限は上書きしない）、Claude Code は [`.claude/`](../.claude/settings.json)（役割別の制限は `.claude/agents/`）、Antigravity は [`.agents/hooks.json`](../.agents/hooks.json) と [`.agents/hooks/`](../.agents/hooks/)（役割別のツール制限は `.agents/agents/`） |
+| 実行権限・能力・コマンド・Hook の制御 | Codex は [`.codex/`](../.codex/config.toml)（役割別の sandbox 設定は `.codex/agents/`。親の実行時権限は上書きしない）、Claude Code は [`.claude/`](../.claude/settings.json)（役割別の制限は `.claude/agents/`）、Antigravity は [`.agents/hooks.json`](../.agents/hooks.json) と [`.agents/hooks/`](../.agents/hooks/)（役割別のツール制限は `.agents/agents/`、MCP プラグインは `.agents/plugins/`） |
 | 検査コマンド・検索範囲・出力上限 | [`.harness/config/harness.toml`](../.harness/config/harness.toml) |
 
 作業の委任と結果統合は [AGENTS.md](../AGENTS.md)、役割ごとの進め方は各 Skill に従います。Codex の役割定義は `.codex/agents/<役割>.toml` に置き、モデル・推論強度・sandbox はそのファイルを正とします。sandbox は `investigate` と `review` が `read-only`、`implement` と `verify` が `workspace-write` です。いずれも導入先のアカウントと用途に合わせて変更できます。親セッションの実行時権限も適用され、役割だけでネットワーク接続が一律に有効になるわけではありません。
 
 変更後は直接影響する範囲を確認します。検査が失敗したら完了条件に関係する原因を調べ、修正後は必要な確認だけを再実行します。`verify` が修正を要する失敗を見つけた場合は、親が要点を `implement` に渡します。記憶では観測と仮説を区別し、長期経験知には根拠と限界を残します。個人の好みや端末固有の情報は Codex・Claude Code・Antigravity のローカルメモリに置きます。複数の親セッションで同時に作業するときの調整は [並行作業の手順](../.repository-docs/operations/parallel-work.md) に従います。
+
+## ローカル設定のマージ規則
+
+導入先固有の検索除外、検査コマンド、独自 Skill 登録、利用環境の絞り込みは `.harness/config/harness.local.toml` に記載します。`.harness/scripts/harness.py` は正本 [`.harness/config/harness.toml`](../.harness/config/harness.toml) を読み込んだうえで、ローカル設定を次の規則で統合します。
+
+| 区分 | 対象キー | 統合規則と制約 |
+| --- | --- | --- |
+| 既定値に連結される配列（12個） | `search.exclude_dirs`、`search.exclude_paths`、`structure.markdown_dirs`、`structure.required_files`、`structure.skills`、`structure.support_skills`、`structure.codex.required_files`、`structure.claude.required_files`、`structure.claude.wrapper_skills`、`structure.antigravity.required_files`、`structure.shared_content.files`、`checks.commands` | 既定値の配列の末尾にローカル設定の配列を連結する |
+| 変更不可（3個） | `structure.claude.read_only_roles`、`structure.antigravity.read_only_roles`、`structure.shared_content.forbidden` | ローカル設定での指定は禁止（指定するとエラー） |
+| 縮小のみ可能 | `structure.environments` | 配備元の空でない部分集合への縮小のみ可能。利用しない環境がある場合も、文書の参照を保つため全環境の配布ファイルを残し、参照先を除去しないこと（除去すると `validate` がリンク切れで失敗する） |
+| その他の値・テーブル | 上記以外のスカラー値・配列・テーブル | スカラー値や上記以外の配列はローカル設定の値で置換する。TOML テーブルは再帰的に統合する |
