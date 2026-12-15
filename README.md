@@ -1,10 +1,9 @@
-<!-- harness:begin id=readme sha=da0f21fbc9c210abb8720b2bd1ca3661ac38ae39 -->
+<!-- harness:begin id=readme sha=86a01408944522ef13e0626794e7c6b1a562d3f7 -->
 ## ハーネス
 
 このリポジトリには、Codex・Claude Code・Antigravity が共通で使うハーネスが入っています。作業手順による抑制と実行権限による制御を組み合わせ、指示された範囲を超えた変更や誤操作を抑えながら作業を進められます。
 
-- 配備元: <https://github.com/mtmworks-mstr/cca-bench-harness>（更新の入手・不具合報告・改善提案）
-- 導入した版: `.harness/deployed.lock` の `source_commit` と `deployed_at` を参照
+- 配備元: <https://github.com/mtmworks-mstr/cca-bench-harness>（不具合報告・改善提案）
 - ライセンス: [MIT License](https://github.com/mtmworks-mstr/cca-bench-harness/blob/main/LICENSE)
 
 ### クイックスタート
@@ -27,24 +26,38 @@
 | **異種 CLI 間直接依頼（`agent-dispatch`）** | Codex と Claude Code の間で相手側メインエージェントへ直接依頼し、セッションを継続 | 対応 | 対応 | 非対応（対象外） |
 | **検索・構造検査 CLI** | 候補絞り込み検索（[`inspect_repo.py`](.harness/scripts/inspect_repo.py)）と構造検査・コマンド実行（[`harness.py`](.harness/scripts/harness.py)） | 対応 | 対応 | 対応 |
 
+### サブエージェントの定義とモデル
+
+調査・実装・レビュー・検証の 4 役割（`investigate`・`implement`・`review`・`verify`）は、環境ごとの定義ファイルで動きます。初期値は 4 役割とも同じで、親より低コストのモデルを指定しています。
+
+| 環境 | 定義の場所 | 初期のモデル / 推論強度 | 変更するキー |
+| --- | --- | --- | --- |
+| Claude Code | [`.claude/agents/`](.claude/agents/) | `sonnet` / `medium` | `model`、`effort` |
+| Codex | [`.codex/agents/`](.codex/agents/) | `gpt-6.1-terra` / `medium` | `model`、`model_reasoning_effort` |
+| Antigravity | [`.agents/agents/`](.agents/agents/) | `flash`（低コストモデルの呼び出し） | `model` |
+
+導入先のアカウントで使えるモデルや、費用と品質の方針に合わせて、役割ごとに変更できます。ただし、ハーネスの更新時に初期値へ戻るため、更新後に設定し直してください。
+
+- **Codex はモデル名を固定で指定しています。** 新しいモデルが出ても自動では切り替わらないため、定期的に見直してください。
+
 > [!NOTE]
 > **利用前に知っておくこと（ナレッジ収集の「記録の促し」）**
 >
 > 3 環境とも初期有効の `Stop` Hook により、**一定ターン（既定 10 ターン）ごと**、または編集・エラー・サブエージェント使用・5 回以上のツール呼出しなどの**作業兆候があるターン（初回兆候時は即時、以降は既定 3 ターン間隔）**に、summary 未更新のまま**合計最大 3 回**まで、エージェントへ経験知の記録を促す指示が自動送出されます（チャット上に記録確認・促しとして現れることがあります）。
 >
-> - **頻度変更・実質停止**: [.agents/skills/repository-memory/references/stop-nudge.json](.agents/skills/repository-memory/references/stop-nudge.json) の各キーを **1 以上の整数** に変更します（`0` 以下を指定すると初期値に戻るため、実質停止したい場合は極端に大きい整数を指定します）。※ このファイルはハーネス配布対象（`.harness/deployed.lock` 記録対象）のため、変更すると次回の再配備で衝突（`conflict`）になります。再配備時は差分を確認して調整値を引き継いでください。
+> - **頻度変更・実質停止**: [.agents/skills/repository-memory/references/stop-nudge.json](.agents/skills/repository-memory/references/stop-nudge.json) の各キーを **1 以上の整数** に変更します（`0` 以下を指定すると初期値に戻るため、実質停止したい場合は極端に大きい整数を指定します）。
 > - **セッション単位の抑止**: チャット内で「このセッションでは保存しない」等と明示すれば、そのセッションでの記録保存を止められます。
 
 ### ユーザー定義の規定・指示書・設定の置き場
 
-再配備時の衝突を防ぐため、ハーネスが管理する領域と導入先が編集する領域を明確に分けています。
+ハーネスが管理するファイルは、ハーネスの更新時に置き換わります。独自の規定・指示・設定は、右側の導入先の領域に置いてください。
 
 ```mermaid
 flowchart LR
-  subgraph Harness["ハーネス管理領域（編集不可・再配備で衝突）"]
-    H1["copy・render ファイル（.harness/deployed.lock 記録対象）"]
+  subgraph Harness["ハーネス管理領域（編集しない・更新時に置き換わる）"]
+    H1["ハーネスが配置したファイル（例外: サブエージェント定義は変更できるが更新時に初期値へ戻る。記録の促しの設定は変更でき、更新後も維持される）"]
     H2["目印付きファイルの内側（harness:begin 〜 harness:end）"]
-    H3[".harness/deployed.lock 本体（手動編集・削除禁止）"]
+    H3[".harness/deployed.lock（編集・削除しない）"]
   end
   subgraph Custom["導入先カスタマイズ領域（自由に追加・編集可）"]
     C1["独自規定・例外: .repository-docs/local/index.md"]
@@ -65,8 +78,8 @@ flowchart LR
 | Claude Code / Antigravity 固有の指示の追記 | [`CLAUDE.md`](CLAUDE.md) / [`GEMINI.md`](GEMINI.md) | 各ファイルの `harness:end` より下に追記 |
 | 検索除外・追加検査・利用環境の絞り込み・独自 Skill 登録 | `.harness/config/harness.local.toml` | 詳細と全キーのマージ規則は [ローカル設定のマージ規則](.repository-docs/harness-overview.md#ローカル設定のマージ規則) を参照 |
 | 独自 Skill 本体 | `.agents/skills/<名前>/` | 必要に応じて `.harness/config/harness.local.toml` の `structure.skills` 等へ登録 |
-| Codex の MCP・設定テーブル追加 | [`.codex/config.toml`](.codex/config.toml) | `# harness:end id=codex-config` より下に `[mcp_servers.<名前>]` 等のテーブルのみ追加。ルート値変更は[配備元](https://github.com/mtmworks-mstr/cca-bench-harness/issues)へ提案 |
-| 個人設定（Git 非共有） | `.claude/settings.local.json`、Antigravity ローカル設定 | 共有設定（[`.claude/settings.json`](.claude/settings.json)）やハーネス自体の修正は[配備元](https://github.com/mtmworks-mstr/cca-bench-harness/issues)へ提案 |
+| Codex の MCP・設定テーブル追加 | [`.codex/config.toml`](.codex/config.toml) | `# harness:end id=codex-config` より下に `[mcp_servers.<名前>]` 等のテーブルのみ追加。ルート値変更は[ハーネスの Issues](https://github.com/mtmworks-mstr/cca-bench-harness/issues) へ提案 |
+| 個人設定（Git 非共有） | `.claude/settings.local.json`、Antigravity ローカル設定 | 共有設定（[`.claude/settings.json`](.claude/settings.json)）やハーネス自体の修正は[ハーネスの Issues](https://github.com/mtmworks-mstr/cca-bench-harness/issues) へ提案 |
 
 ### ドキュメントの入口
 
