@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "source_commit": "34cfeaa04c1b711ca4132a00e8c55b59c8b9e983",
+  "source_commit": "fd2239198d56d923bd612f89f6707f9635ec2726",
   "source_dirty": true,
-  "deployed_at": "2026-12-14T14:57:52.576984+00:00",
+  "deployed_at": "2026-12-15T00:58:09.950376+00:00",
   "files": {
     ".agents/agents/implement.md": {
       "sha": "0858372f02067e5e3cd0821c302e20aa953d792d",
@@ -813,7 +813,7 @@
     },
     "README.md": {
       "readme": {
-        "sha": "bb9cb9c3169085131a68897dab5c63101ed2beeb"
+        "sha": "da0f21fbc9c210abb8720b2bd1ca3661ac38ae39"
       }
     }
   },

@@ -1,7 +1,11 @@
-<!-- harness:begin id=readme sha=bb9cb9c3169085131a68897dab5c63101ed2beeb -->
+<!-- harness:begin id=readme sha=da0f21fbc9c210abb8720b2bd1ca3661ac38ae39 -->
 ## ハーネス
 
 このリポジトリには、Codex・Claude Code・Antigravity が共通で使うハーネスが入っています。作業手順による抑制と実行権限による制御を組み合わせ、指示された範囲を超えた変更や誤操作を抑えながら作業を進められます。
+
+- 配備元: <https://github.com/mtmworks-mstr/cca-bench-harness>（更新の入手・不具合報告・改善提案）
+- 導入した版: `.harness/deployed.lock` の `source_commit` と `deployed_at` を参照
+- ライセンス: [MIT License](https://github.com/mtmworks-mstr/cca-bench-harness/blob/main/LICENSE)
 
 ### クイックスタート
 
@@ -61,13 +65,8 @@ flowchart LR
 | Claude Code / Antigravity 固有の指示の追記 | [`CLAUDE.md`](CLAUDE.md) / [`GEMINI.md`](GEMINI.md) | 各ファイルの `harness:end` より下に追記 |
 | 検索除外・追加検査・利用環境の絞り込み・独自 Skill 登録 | `.harness/config/harness.local.toml` | 詳細と全キーのマージ規則は [ローカル設定のマージ規則](.repository-docs/harness-overview.md#ローカル設定のマージ規則) を参照 |
 | 独自 Skill 本体 | `.agents/skills/<名前>/` | 必要に応じて `.harness/config/harness.local.toml` の `structure.skills` 等へ登録 |
-| Codex の MCP・設定テーブル追加 | [`.codex/config.toml`](.codex/config.toml) | `# harness:end id=codex-config` より下に `[mcp_servers.<名前>]` 等のテーブルのみ追加。ルート値変更は配備元へ提案 |
-| 個人設定（Git 非共有） | `.claude/settings.local.json`、Antigravity ローカル設定 | 共有設定（[`.claude/settings.json`](.claude/settings.json)）やハーネス自体の修正は配備元へ提案 |
-
-> **編集禁止対象と導入先所有**
-> - **変更禁止**: `.harness/deployed.lock` の `files` に記録された copy・render のファイル（seed と obsolete を除く）と、各ファイルの `harness:begin` から `harness:end` までの内側。編集すると次回配備で衝突します。`.harness/deployed.lock` 自体も手動で編集・削除しないでください。
-> - **導入先所有**: `pyproject.toml`・`uv.lock`・`.python-version` は導入先の所有です。
-> - **利用しない環境がある場合**: 文書の参照切れで `validate` が失敗するのを防ぐため、全環境の配布ファイルは残し、`.harness/config/harness.local.toml` の `structure.environments` で利用する環境だけに絞り込みます。
+| Codex の MCP・設定テーブル追加 | [`.codex/config.toml`](.codex/config.toml) | `# harness:end id=codex-config` より下に `[mcp_servers.<名前>]` 等のテーブルのみ追加。ルート値変更は[配備元](https://github.com/mtmworks-mstr/cca-bench-harness/issues)へ提案 |
+| 個人設定（Git 非共有） | `.claude/settings.local.json`、Antigravity ローカル設定 | 共有設定（[`.claude/settings.json`](.claude/settings.json)）やハーネス自体の修正は[配備元](https://github.com/mtmworks-mstr/cca-bench-harness/issues)へ提案 |
 
 ### ドキュメントの入口
 
@@ -91,9 +90,4 @@ flowchart LR
 | **ハーネス本体・配布記録** | `.harness/config/`・`scripts/`・`tests/`・`deployed.lock` | `.harness/.harness-results/` |
 | **経験知・記憶** | `.repository-state/memory/`（本文と `README.md`・`.gitignore`）、`.repository-state/skills/.gitignore` とそれが例外として定めるファイル | `.repository-state/memory/` の生成物（`index.md`・`index/`・`MEMORY.md`・`.build-state.json`） |
 | **実行時状態・環境** | `pyproject.toml`、`.python-version`、`uv.lock`、`.gitignore` | `.repository-state/` の実行時ファイル（`skills/` の例外を除く）、`.venv/`、`__pycache__/`、`.env` と `.env.*`、秘密鍵・証明書 |
-
-> [!WARNING]
-> **秘密情報・個人情報・生ログの混入禁止**
->
-> 共有対象の文書や設定・記憶にも、秘密情報、個人情報、生ログを混ぜないでください（例外は記憶の front matter `author` に書く git ユーザー名のみです）。認証情報、個人設定、生ログはローカルに置き、コミット前に変更内容を確認してください。
 <!-- harness:end id=readme -->
