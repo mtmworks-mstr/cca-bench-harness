@@ -890,6 +890,44 @@ def validate_memory_context(root: Path, environment: str) -> list[str]:
     return problems
 
 
+def validate_venv_notice(root: Path, environment: str) -> list[str]:
+    """Check that each environment's hook settings reference the .venv notice script for the required events."""
+    label = f"{environment} venv_notice"
+    prefix = f".{environment}"
+    if environment == "antigravity":
+        path = root / ".agents/hooks.json"
+    else:
+        path = root / prefix / ("hooks.json" if environment == "codex" else "settings.json")
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+        if not isinstance(data, dict):
+            raise ValueError
+    except (OSError, ValueError):
+        return [f"{label}: invalid hook settings"]
+    keys = ("command", "commandWindows") if environment == "codex" else ("command",)
+    problems: list[str] = []
+    if environment == "antigravity":
+        group = data.get("venv-notice")
+        items = group.get("SessionStart") if isinstance(group, dict) else None
+        if not any(isinstance(item, dict) and "venv_notice" in str(item.get("command", ""))
+                   for item in (items if isinstance(items, list) else [])):
+            problems.append(f"{label}: missing venv-notice SessionStart registration")
+        return problems
+    hooks = data.get("hooks")
+    for event in ("SessionStart", "PreToolUse"):
+        found: list[dict[str, Any]] = []
+        for group in _claude_hook_groups(hooks, event) if isinstance(hooks, dict) else []:
+            inner = group.get("hooks")
+            for item in inner if isinstance(inner, list) else []:
+                if isinstance(item, dict) and any("venv_notice" in str(item.get(key, "")) for key in keys):
+                    found.append(item)
+        if not found:
+            problems.append(f"{label}: missing {event} reference")
+        elif environment == "codex" and not any("venv_notice.ps1" in str(item.get("commandWindows", "")) for item in found):
+            problems.append(f"{label}: {event} commandWindows must call venv_notice.ps1")
+    return problems
+
+
 def _memory_links(lines: list[str], base: Path) -> set[Path]:
     """Return normalized link targets (fragment removed) found in the lines."""
     found: set[Path] = set()
@@ -1444,6 +1482,7 @@ def validate_structure(root: Path, config: dict[str, Any], environments: list[st
     for environment in selected:
         if environment in ("codex", "claude", "antigravity"):
             problems.extend(validate_memory_context(root, environment))
+            problems.extend(validate_venv_notice(root, environment))
 
     anchors: dict[Path, set[str]] = {}
     for path in _markdown_files(root, config):

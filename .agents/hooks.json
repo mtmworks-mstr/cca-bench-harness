@@ -35,5 +35,14 @@
         "timeout": 10
       }
     ]
+  },
+  "venv-notice": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "bash ../.harness/scripts/venv_notice.sh antigravity session-start",
+        "timeout": 5
+      }
+    ]
   }
 }

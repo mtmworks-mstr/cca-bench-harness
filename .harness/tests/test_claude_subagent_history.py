@@ -118,7 +118,9 @@ class ClaudeHistoryTests(unittest.TestCase):
         payload = b'\xef\xbb\xbf' + json.dumps({'session_id': session}).encode()
         context = json.loads(self.text(self.invoke('user-prompt-submit', payload=payload)))['hookSpecificOutput']['additionalContext']
         self.assertIn(shlex.quote(session), context)
-        self.assertIn('.venv', context)
+        venv_python = '.venv/Scripts/python.exe' if os.name == 'nt' else '.venv/bin/python'
+        self.assertIn((self.root.resolve() / venv_python).as_posix(), context)
+        self.assertNotIn('.venv/bin/python' if os.name == 'nt' else '.venv/Scripts/python.exe', context)
         self.assertIn('-X utf8', context)
         self.assertIn('.claude/hooks/subagent_history.py', context)
         self.assertNotIn('PowerShell', context)

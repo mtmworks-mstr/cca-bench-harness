@@ -71,6 +71,14 @@ MEMORY_COMMANDS = {
     ),
 }
 MEMORY_MATCHERS = {"SessionStart": "startup|resume|clear|compact|fork", "SubagentStart": "*", "UserPromptSubmit": None}
+VENV_NOTICE_COMMANDS = {
+    "codex": (
+        'root="$(git rev-parse --show-toplevel)" && bash "$root/.harness/scripts/venv_notice.sh" codex {}',
+        "$root = (git rev-parse --show-toplevel); & powershell -NoProfile -File (Join-Path $root '.harness/scripts/venv_notice.ps1') {}",
+    ),
+    "claude": ('root="${{CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}}" && bash "$root/.harness/scripts/venv_notice.sh" claude {}', None),
+}
+VENV_NOTICE_EVENTS = {"SessionStart": "session-start", "PreToolUse": "pre-tool-use"}
 ANTIGRAVITY_HOOKS = {
     "pretool-guard": {
         "PreToolUse": [
@@ -83,6 +91,9 @@ ANTIGRAVITY_HOOKS = {
     "memory-context": {
         event: [{"type": "command", "command": harness.ANTIGRAVITY_MEMORY_COMMAND, "timeout": 10}]
         for event in harness.ANTIGRAVITY_MEMORY_EVENTS
+    },
+    "venv-notice": {
+        "SessionStart": [{"type": "command", "command": "bash ../.harness/scripts/venv_notice.sh antigravity session-start", "timeout": 5}]
     },
 }
 CONFIG_HEAD = """[search]
@@ -114,14 +125,14 @@ CONFIG = {
         "required_files": [],
         "skills": [SKILL],
         "environments": ["codex", "claude", "antigravity"],
-        "codex": {"required_files": [".codex/config.toml"]},
+        "codex": {"required_files": [".codex/config.toml", ".harness/scripts/venv_notice.sh", ".harness/scripts/venv_notice.ps1"]},
         "claude": {
-            "required_files": ["CLAUDE.md", ".claude/settings.json"],
+            "required_files": ["CLAUDE.md", ".claude/settings.json", ".harness/scripts/venv_notice.sh"],
             "read_only_roles": ["investigate"],
             "wrapper_skills": [SKILL],
         },
         "antigravity": {
-            "required_files": ["GEMINI.md", ".agents/hooks.json"],
+            "required_files": ["GEMINI.md", ".agents/hooks.json", ".harness/scripts/venv_notice.sh"],
             "read_only_roles": ["investigate"],
         },
         "shared_content": {
@@ -172,6 +183,14 @@ def build_repository(root: Path) -> None:
             if matcher:
                 group = {"matcher": matcher, **group}
             settings["hooks"].setdefault(event, []).append(group)
+        command, windows = VENV_NOTICE_COMMANDS[environment]
+        for event, argument in VENV_NOTICE_EVENTS.items():
+            notice = {"type": "command", "command": command.format(argument), "timeout": 5}
+            if environment == "claude":
+                notice["shell"] = "bash"
+            else:
+                notice["commandWindows"] = windows.format(argument)
+            settings["hooks"].setdefault(event, []).append({"hooks": [notice]})
         write(root, settings_path, json.dumps(settings))
         write(root, f".{environment}/hooks/memory_context.py", "")
     write(root, "GEMINI.md", "# gemini\n")
@@ -180,6 +199,8 @@ def build_repository(root: Path) -> None:
     write(root, ".agents/hooks/pretool_guard.py", "")
     write(root, ".agents/hooks/guard_rules.json", '{"rules": []}')
     write(root, ".agents/hooks/memory_context.py", "")
+    write(root, ".harness/scripts/venv_notice.sh", "")
+    write(root, ".harness/scripts/venv_notice.ps1", "")
 
 
 class EnvironmentStructureTests(unittest.TestCase):
@@ -204,6 +225,47 @@ class EnvironmentStructureTests(unittest.TestCase):
         for selection in (None, ["codex"], ["claude"], ["antigravity"]):
             with self.subTest(selection=selection):
                 self.assertEqual([], self.problems(selection))
+
+    def test_venv_notice_missing_reference_or_script_is_detected(self) -> None:
+        for environment in ("codex", "claude"):
+            settings_name = ".codex/hooks.json" if environment == "codex" else ".claude/settings.json"
+            original = json.loads((self.root / settings_name).read_text(encoding="utf-8"))
+            for event in VENV_NOTICE_EVENTS:
+                with self.subTest(environment=environment, event=event):
+                    settings = copy.deepcopy(original)
+                    settings["hooks"][event] = [group for group in settings["hooks"][event]
+                        if not any("venv_notice" in json.dumps(item) for item in group["hooks"])]
+                    write(self.root, settings_name, json.dumps(settings))
+                    self.assertProblem(f"{environment} venv_notice: missing {event} reference", [environment])
+                    other = "claude" if environment == "codex" else "codex"
+                    self.assertFalse(any("venv_notice:" in problem for problem in self.problems([other])))
+            write(self.root, settings_name, json.dumps(original))
+            self.assertEqual([], self.problems([environment]))
+        settings = json.loads((self.root / ".codex/hooks.json").read_text(encoding="utf-8"))
+        for group in settings["hooks"]["SessionStart"]:
+            for item in group["hooks"]:
+                if "venv_notice" in item.get("commandWindows", ""):
+                    item["commandWindows"] = "echo venv_notice"
+        write(self.root, ".codex/hooks.json", json.dumps(settings))
+        self.assertProblem("codex venv_notice: SessionStart commandWindows must call venv_notice.ps1", ["codex"])
+        for environment in ("codex", "claude", "antigravity"):
+            with self.subTest(environment=environment, target="script"):
+                build_repository(self.root)
+                (self.root / ".harness/scripts/venv_notice.sh").unlink()
+                self.assertProblem(".harness/scripts/venv_notice.sh", [environment])
+        build_repository(self.root)
+        (self.root / ".harness/scripts/venv_notice.ps1").unlink()
+        self.assertProblem(".harness/scripts/venv_notice.ps1", ["codex"])
+
+    def test_venv_notice_antigravity_registration_is_detected(self) -> None:
+        build_repository(self.root)
+        hooks = copy.deepcopy(ANTIGRAVITY_HOOKS)
+        del hooks["venv-notice"]
+        write(self.root, ".agents/hooks.json", json.dumps(hooks))
+        self.assertProblem("antigravity venv_notice: missing venv-notice SessionStart registration", ["antigravity"])
+        hooks["venv-notice"] = {"SessionStart": [{"type": "command", "command": "echo hi", "timeout": 5}]}
+        write(self.root, ".agents/hooks.json", json.dumps(hooks))
+        self.assertProblem("antigravity venv_notice: missing venv-notice SessionStart registration", ["antigravity"])
 
     def test_memory_context_missing_registrations_and_scope(self) -> None:
         for environment in ("codex", "claude"):

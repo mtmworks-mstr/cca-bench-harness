@@ -1,4 +1,4 @@
-<!-- harness:begin id=agents sha=8679f198afb5ebc23a5532a3fcd73a484dde12ad -->
+<!-- harness:begin id=agents sha=e0ab42dbd43e99ec9db834a1fb00b88768960364 -->
 # このリポジトリの案内図
 
 ハーネスの全体像: [.repository-docs/index.md](.repository-docs/index.md)
@@ -79,6 +79,7 @@
 - フォルダ内の操作の前には対象フォルダの `README.md` を確認します。詳細は [運用規約](.repository-docs/conventions.md) に従います。
 - 準備済み環境での通常実行は、対象リポジトリの `.venv` の Python を直接使います。Windows は `./.venv/Scripts/python.exe`、POSIX は `./.venv/bin/python` をルートから実行します。環境の作成・同期などには uv を使います。
 - uv コマンドの実行時は、作業ディレクトリにかかわらず対象リポジトリのルートにある `uv.cache` を使います。`uv --cache-dir <repository-root>/uv.cache ...` と明示し、`<repository-root>` は対象リポジトリのルートの絶対パスに置き換えてください。
+- `git worktree` でブランチを作成したら、作業前にそのルートで `uv sync` を実行します。`.venv` が無いという通知が出たときは、利用者の許可を得てから実行します（利用者と対話できない子は実行せず、親に報告します）。詳細は [環境構築](.repository-docs/setup.md#step-1-仮想環境の作成と同期) に従います。
 
 ## 計画書作成時のレビュー規定
 

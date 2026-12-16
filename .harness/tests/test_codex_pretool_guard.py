@@ -23,7 +23,9 @@ class GuardTests(unittest.TestCase):
     def test_registration_and_initial_rules(self):
         settings = json.loads((ROOT / ".codex/hooks.json").read_text(encoding="utf-8-sig"))
         groups = settings["hooks"]["PreToolUse"]
-        self.assertEqual(len(groups), 1)
+        guard_groups = [g for g in groups if any(".codex/hooks/pretool_guard.py" in h.get("command", "") for h in g["hooks"])]
+        self.assertEqual(len(guard_groups), 1)
+        self.assertIs(guard_groups[0], groups[0])
         self.assertEqual(groups[0]["matcher"], "Bash")
         hook, = groups[0]["hooks"]
         self.assertEqual(hook["type"], "command")

@@ -31,14 +31,14 @@ flowchart LR
 | 項目 | Codex CLI | Claude Code | Antigravity |
 | --- | --- | --- | --- |
 | **ルート特定と Hook 起動** | セッション cwd と `git rev-parse --show-toplevel` で解決し、`.venv` の Python を直接起動 | `CLAUDE_PROJECT_DIR` を優先し、未設定時のみ `git rev-parse --show-toplevel` で解決 | `.agents/` 固定の cwd から `uv run --no-cache --project ..` で起動 |
-| **Git for Windows（Git Bash）** | 不要 | **Windows では必須**（Hook 設定に `"shell": "bash"` を明示しており、無い環境では失敗） | 不要 |
+| **Git for Windows（Git Bash）** | 不要 | **Windows では必須**（Hook 設定に `"shell": "bash"` を明示しており、無い環境では失敗） | 既存の Hook では不要。`.venv` 欠落の通知 Hook を使うなら Windows で必要（無くても既存の Hook の動作は変わらず、通知が出ないだけ） |
 | **`compact-plus` 要約用 CLI** | **Codex CLI**（追加の `codex exec` を起動） | **`claude` CLI**（親と同じ `claude` を起動） | 不要（`compact-plus` 非対応） |
 | **キャッシュ・事前同期** | 通常の `uv sync` 済み仮想環境 | 通常の `uv sync` 済み仮想環境 | **同期済み仮想環境とオフラインキャッシュが事前必須** |
 
 <details>
 <summary>内部補足: Antigravity Hook（.agents/hooks.json）の起動オプションについて</summary>
 
-Antigravity の Hook（`.agents/hooks.json`）は作業ディレクトリが `.agents/` 固定で起動するため、コマンドに `uv run --no-cache --project ..` を明示し、`.agents/uv.cache/` の未管理生成を防いでいます。この 4 件は直接起動への移行を保留した例外であり、事前に同期済みの仮想環境とオフラインキャッシュが必要で、Git Bash は不要です。
+Antigravity の Hook（`.agents/hooks.json`）は作業ディレクトリが `.agents/` 固定で起動するため、コマンドに `uv run --no-cache --project ..` を明示し、`.agents/uv.cache/` の未管理生成を防いでいます。この 4 件は直接起動への移行を保留した例外であり、事前に同期済みの仮想環境とオフラインキャッシュが必要で、Git Bash は不要です（`.venv` 欠落の通知 Hook は別で、Windows では Git Bash を使います。上の表を参照）。
 
 </details>
 
@@ -50,6 +50,8 @@ Antigravity の Hook（`.agents/hooks.json`）は作業ディレクトリが `.a
 > 導入先で Python 3.10 を使う場合は、Step 1 の代わりに [導入先で Python 3.10 を使う場合](#導入先で-python-310-を使う場合) の依存確認と同期手順を実行してください。
 
 ### Step 1: 仮想環境の作成と同期
+
+`.venv` は Git 管理外なので、clone と `git worktree` で作ったブランチのルートごとに、作業の前に次を実行します。`.venv` が無いと Hook が動かず、セッション開始時とツール使用時（Antigravity はセッション開始時のみ）に通知が出ます。通知が出たときは、利用者の許可を得てから実行します。
 
 **Windows（PowerShell）**
 

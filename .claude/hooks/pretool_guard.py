@@ -271,9 +271,20 @@ def _check_python(tokens: list[str], cwd: object) -> str | None:
 
 
 def _check_git(tokens: list[str]) -> str | None:
+    """Allow read-only git subcommands, after the global options --no-pager and -C <path> in any order.
+
+    -C lets read-only roles inspect another repository without cd, as CLAUDE.md asks. Accepted risk: git still
+    honours that repository's own config (core.pager, diff.external, core.fsmonitor, ...), which can run commands.
+    -c and other global options stay denied.
+    """
     args = tokens[1:]
-    if args and args[0] == "--no-pager":
-        args = args[1:]
+    while args and args[0] in ("--no-pager", "-C"):
+        if args[0] == "-C":
+            if len(args) < 2 or not args[1]:
+                return "git -C needs a path"
+            args = args[2:]
+        else:
+            args = args[1:]
     if not args:
         return "git subcommand is missing"
     sub, rest = args[0], args[1:]

@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
-  "source_commit": "b6770dac11a18b066a6435ed982fe7611a8f40aa",
+  "source_commit": "0d096e01a9572aae06294cb3c2997df05b38740d",
   "source_dirty": true,
-  "deployed_at": "2026-12-15T02:03:27.611129+00:00",
+  "deployed_at": "2026-12-16T05:07:28.303108+00:00",
   "files": {
     ".agents/agents/implement.md": {
       "sha": "0858372f02067e5e3cd0821c302e20aa953d792d",
@@ -25,7 +25,7 @@
       "obsolete": false
     },
     ".agents/hooks.json": {
-      "sha": "36568f543d20ebed1e75dcbdf6883a33f9169f75",
+      "sha": "905d7aae4c096c650b678ca4b8040f37e166f92f",
       "kind": "copy",
       "obsolete": false
     },
@@ -55,7 +55,7 @@
       "obsolete": false
     },
     ".agents/skills/agent-dispatch/SKILL.md": {
-      "sha": "67401fc3ec74146d3c2968e475757d9c8a841f66",
+      "sha": "758eec548d22f3d77372906d86cda00a3a729a19",
       "kind": "copy",
       "obsolete": false
     },
@@ -110,7 +110,7 @@
       "obsolete": false
     },
     ".agents/skills/agent-dispatch/scripts/dispatch_core/common.py": {
-      "sha": "8fa545989ee5fb4fdf09b53ef46bf2bbda1c25b7",
+      "sha": "65bfac734e004d1e707ad49a429ab5acdcc25798",
       "kind": "copy",
       "obsolete": false
     },
@@ -395,17 +395,17 @@
       "obsolete": false
     },
     ".claude/hooks/pretool_guard.py": {
-      "sha": "c32ad8f8cb6474bea006be70755cd2665a911012",
+      "sha": "271ac0a1b597840ac1f6c4a28f93cb2c315549c3",
       "kind": "copy",
       "obsolete": false
     },
     ".claude/hooks/subagent_history.py": {
-      "sha": "8c6bbd29fb710cae14bfdeaae23bf93e35ab6649",
+      "sha": "a6f5ed23ab21fa19fcdc368fc7a17f586c9c7b4e",
       "kind": "copy",
       "obsolete": false
     },
     ".claude/settings.json": {
-      "sha": "5821f967a02fbdd2bb134153dd0b2eaf2e9dba00",
+      "sha": "47e1d960378481e59dc9decd834fcae9ec083f20",
       "kind": "copy",
       "obsolete": false
     },
@@ -470,7 +470,7 @@
       "obsolete": false
     },
     ".codex/hooks.json": {
-      "sha": "f89de6fee95d589bb1f62ee9b243eb13c011e999",
+      "sha": "202480b56bb1135d6c45ae3a9f21c1ebb9351026",
       "kind": "copy",
       "obsolete": false
     },
@@ -505,17 +505,27 @@
       "obsolete": false
     },
     ".harness/config/harness.toml": {
-      "sha": "b0184794c5793353fccad399d10ae299485be662",
+      "sha": "fa10b45bc6612dc0de08471392f22c176ee22699",
       "kind": "copy",
       "obsolete": false
     },
     ".harness/scripts/harness.py": {
-      "sha": "a5a37110dd195e741ecd4de22e79bb59d52537e3",
+      "sha": "655d4657c6f7bf81b1d7d206ba979bc8cdca4f4d",
       "kind": "copy",
       "obsolete": false
     },
     ".harness/scripts/inspect_repo.py": {
       "sha": "8c5539f36b3f4d7b41bdd1dd4fbc8c7532918e2f",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/scripts/venv_notice.ps1": {
+      "sha": "2a1b5c2f20d65a4280da8d85f66f18f8692aff98",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/scripts/venv_notice.sh": {
+      "sha": "c45ef523b6860ad5b3a4cb969d83458b5de70534",
       "kind": "copy",
       "obsolete": false
     },
@@ -610,17 +620,17 @@
       "obsolete": false
     },
     ".harness/tests/test_claude_pretool_guard.py": {
-      "sha": "ee25e2f315e62a8ee53439ce93a2bc9ffdf23220",
+      "sha": "d4230535723db069db183529b03a986220c21f9d",
       "kind": "copy",
       "obsolete": false
     },
     ".harness/tests/test_claude_subagent_history.py": {
-      "sha": "d51d52fec5cd73038b520ca802c0ab72d8bb6840",
+      "sha": "26c1c52c5628ab8724eebb080e2e84c441eb72fb",
       "kind": "copy",
       "obsolete": false
     },
     ".harness/tests/test_codex_pretool_guard.py": {
-      "sha": "ed9a370816911a1e876eeee5a435da808419b3dd",
+      "sha": "3088013ae6ac4cf3241551d00c7d4ff66550863e",
       "kind": "copy",
       "obsolete": false
     },
@@ -640,7 +650,7 @@
       "obsolete": false
     },
     ".harness/tests/test_harness_environments.py": {
-      "sha": "3c0e84aed87186d5dce92fcd4c46d718f23863cf",
+      "sha": "2d9d05750d0bd1921bc0dd258165ca5cb25ba2ac",
       "kind": "copy",
       "obsolete": false
     },
@@ -661,6 +671,11 @@
     },
     ".harness/tests/test_subagent_history.py": {
       "sha": "26fe0518ba6a4c3c5a472e37997cbd1a4c347cf8",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".harness/tests/test_venv_notice.py": {
+      "sha": "9a74b0ce52dcc3cb7b5f021f98d8c6573cedab31",
       "kind": "copy",
       "obsolete": false
     },
@@ -725,7 +740,7 @@
       "obsolete": false
     },
     ".repository-docs/operations/parallel-work.md": {
-      "sha": "7917b2a45572ee33366907fbd3851b149ec5275c",
+      "sha": "ff435ea3f173533b73ae331a8d79926e6f8d56a2",
       "kind": "copy",
       "obsolete": false
     },
@@ -750,7 +765,7 @@
       "obsolete": false
     },
     ".repository-docs/setup.md": {
-      "sha": "b5f14a0b737db0a53b6a51710dcd2f68c147bcec",
+      "sha": "b792d5a79cbde8db606fc9ec3ec9af449226b38e",
       "kind": "copy",
       "obsolete": false
     },
@@ -798,7 +813,7 @@
     },
     "AGENTS.md": {
       "agents": {
-        "sha": "8679f198afb5ebc23a5532a3fcd73a484dde12ad"
+        "sha": "e0ab42dbd43e99ec9db834a1fb00b88768960364"
       }
     },
     "CLAUDE.md": {

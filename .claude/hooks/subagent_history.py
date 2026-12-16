@@ -14,6 +14,8 @@ import tempfile
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
+# The guidance runs under Git Bash on Windows, where the venv has Scripts/python.exe instead of bin/python.
+VENV_PYTHON = ".venv/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python"
 RECORDS = ROOT / ".repository-state" / "subagent-history" / "claude" / "records"
 FIELDS = ("session_id", "agent_id", "agent_type", "agent_transcript_path")
 MAX_LINES = 200
@@ -211,9 +213,9 @@ def main() -> int:
             session = value.get("session_id")
             if not isinstance(session, str) or not session:
                 raise ValueError("session_id is missing")
-            root = str(ROOT.as_posix())
             script = Path(__file__).resolve().as_posix()
-            cli = f"{shlex.quote(str(ROOT / '.venv/bin/python'))} -X utf8 {shlex.quote(script)} list --session-id {shlex.quote(session)}"
+            python = (ROOT / VENV_PYTHON).as_posix()
+            cli = f"{shlex.quote(python)} -X utf8 {shlex.quote(script)} list --session-id {shlex.quote(session)}"
             emit({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": f"現在のsession_idは {session}。サブエージェントの完了報告に不明点・矛盾・根拠の不足があり、報告だけでは判断できない場合に、履歴一覧を確認してください。bash: {cli}。必要な履歴は record_id を指定して show で開いてください。"}})
     except (OSError, ValueError, UnicodeError) as error:
         print(f"subagent history: {type(error).__name__}", file=sys.stderr)
