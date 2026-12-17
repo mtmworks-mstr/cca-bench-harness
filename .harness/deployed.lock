@@ -1,8 +1,9 @@
 {
   "schema_version": 1,
-  "source_commit": "0d096e01a9572aae06294cb3c2997df05b38740d",
-  "source_dirty": true,
-  "deployed_at": "2026-12-16T05:07:28.303108+00:00",
+  "source_commit": "46e95bf4e29cfaf6384d056e2ed2a9f6bd1d1601",
+  "source_version": null,
+  "source_dirty": false,
+  "deployed_at": "2026-12-17T03:47:49.252099+00:00",
   "files": {
     ".agents/agents/implement.md": {
       "sha": "0858372f02067e5e3cd0821c302e20aa953d792d",
@@ -282,7 +283,8 @@
     ".agents/skills/gh-address-comments/assets/github.png": {
       "sha": "9a91b9f89b42ad28805b6c3cee36d86e9b8578ed",
       "kind": "copy",
-      "obsolete": false
+      "obsolete": false,
+      "raw_sha": "e23dbe59099a594c06a46081ce48b82aa409b0e7"
     },
     ".agents/skills/gh-address-comments/scripts/fetch_comments.py": {
       "sha": "f87b8a3fa472642c677437e63535c63fdbb31c7f",
@@ -357,7 +359,8 @@
     ".agents/skills/yeet/assets/yeet.png": {
       "sha": "4ed38ddbc8911fd210475c13c5e5a078dbb03c6b",
       "kind": "copy",
-      "obsolete": false
+      "obsolete": false,
+      "raw_sha": "277da12916bac20a23f5e59553d3fe67a2117916"
     },
     ".claude/agents/implement.md": {
       "sha": "dca1648c3381c45fb545fb80dda4630df2e1b122",
@@ -530,7 +533,7 @@
       "obsolete": false
     },
     ".harness/tests/daily_suite.py": {
-      "sha": "2b264498a8c229f878720e7bfcc01e5ca6835484",
+      "sha": "58bbd1a832d4b455f0795f005b5d0eb6f37af359",
       "kind": "copy",
       "obsolete": false
     },
@@ -590,7 +593,7 @@
       "obsolete": false
     },
     ".harness/tests/test_agent_dispatch.py": {
-      "sha": "88b1dace6f76c50ff35ef2921e9b3ceababba696",
+      "sha": "50bbba980daf58cda5588bdff78748745a08efb3",
       "kind": "copy",
       "obsolete": false
     },
@@ -605,7 +608,7 @@
       "obsolete": false
     },
     ".harness/tests/test_antigravity_memory_context.py": {
-      "sha": "178b881d5310228a55a91f0b850c44162d4d1856",
+      "sha": "89b6e9800a86c2d1e28c5b6dae9b7912a215757d",
       "kind": "copy",
       "obsolete": false
     },
@@ -644,6 +647,11 @@
       "kind": "copy",
       "obsolete": false
     },
+    ".harness/tests/test_daily_suite.py": {
+      "sha": "f5bdd3063fe627465a11a744dee99d5e5b74bfd3",
+      "kind": "copy",
+      "obsolete": false
+    },
     ".harness/tests/test_harness.py": {
       "sha": "794d5b07a1eed979b183bf180a60959cc697a253",
       "kind": "copy",
@@ -655,7 +663,7 @@
       "obsolete": false
     },
     ".harness/tests/test_memory_build.py": {
-      "sha": "33e7f80b01382ffd7ad0b903a010abe80a27fded",
+      "sha": "de08b71875918dee12fad30255c16573f3da5fe4",
       "kind": "copy",
       "obsolete": false
     },
@@ -720,12 +728,12 @@
       "obsolete": false
     },
     ".repository-docs/harness-overview.md": {
-      "sha": "be4b13062c2a1e1e380bf4af5cdba867ce362dc2",
+      "sha": "f79394d1f4c8859b084c538c18471c8b670c919c",
       "kind": "render",
       "obsolete": false
     },
     ".repository-docs/index.md": {
-      "sha": "c3a8815aa88dcf448c5dbef0dbcdf8da2f8fed20",
+      "sha": "081d4b07a953dcf4612a603e2fe7b4d92e6167c3",
       "kind": "render",
       "obsolete": false
     },
@@ -761,6 +769,11 @@
     },
     ".repository-docs/operations/subagent-history.md": {
       "sha": "2b7b5b6aff11d2bdd20947b1e5eb482b4c76f34f",
+      "kind": "copy",
+      "obsolete": false
+    },
+    ".repository-docs/operations/wsl-linux-verification.md": {
+      "sha": "fe8e689ee98ff31cc126cecce1ff2884de99913c",
       "kind": "copy",
       "obsolete": false
     },

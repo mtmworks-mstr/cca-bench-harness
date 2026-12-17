@@ -3,7 +3,15 @@ from pathlib import Path
 import sys
 import unittest
 
+EXCLUDED_MODULES: dict[str, str] = {
+    "test_codex_windows_ascii": "Windows 専用かつ実 PowerShell・実 git 起動が必須のため全件除外。",
+    "test_harness_deploy": "配布元専用の unittest discover 橋渡しであり、daily_suite.py が test_deploy_harness を直接登録済みのため除外。",
+}
+
+SOURCE_ONLY_MODULES: frozenset[str] = frozenset({"test_harness_deploy"})
+
 TESTS = [
+    # 既存の部分登録モジュール群も、実シェル（bash / PowerShell）・並列処理（ThreadPoolExecutor）・OS/git 依存スキップを含むテストは除外。
     "test_harness.ConfigAndStructureTests.test_local_config_merge_and_absence",
     "test_harness.ConfigAndStructureTests.test_local_config_protected_keys_and_environments",
     "test_harness.ConfigAndStructureTests.test_invalid_toml_is_actionable",
@@ -43,9 +51,46 @@ TESTS = [
     "test_antigravity_memory_context.PreInvocationTests.test_invocation_zero_emits_once_and_nonzero_skips",
     "test_antigravity_memory_context.StopTests.test_nudge_on_nth_turn_and_guards",
     "test_antigravity_memory_context.StopTests.test_work_signal_summary_reset_and_state_write_first",
+    # test_venv_notice: ShellScriptTests / PowerShellScriptTests / CodexWindowsCommandTests は実シェル・OS/git スキップのため除外。
+    # test_scripts_have_no_carriage_return は Windows core.autocrlf=true 環境に依存し得るため改行方針確定まで除外。
+    # RegistrationTests はテンプレート固有初期構成のため開発元限定ブロックへ配置。
+    "test_venv_notice.ScriptFileTests.test_scripts_use_no_external_command_or_uv_sync",
+    # test_claude_compact_plus: 実 git・実 bash・並列処理（ThreadPoolExecutor）・OS スキップを含むテストを除外。
+    "test_claude_compact_plus.ClaudeCompactPlusTests.test_precompact_saves_recoverable_backup_and_schema_state",
+    "test_claude_compact_plus.ClaudeCompactPlusTests.test_untrusted_identity_and_recursion_guard_do_not_touch_state",
+    "test_claude_compact_plus.ClaudeCompactPlusTests.test_backend_uses_safe_claude_cli_flags_and_parses_structured_output",
+    "test_claude_compact_plus.ClaudeCompactPlusTests.test_bad_backend_output_and_schema_preserve_checkpoint",
+    # test_memory_stop: 全件インプロセス・OS 非依存のため代表 4 件を選定。
+    "test_memory_stop.StopTests.test_nudge_on_nth_turn_with_both_formats",
+    "test_memory_stop.StopTests.test_stop_hook_active_and_agent_id_are_not_counted",
+    "test_memory_stop.WorkSignalTests.test_claude_edit_on_first_turn_nudges",
+    "test_memory_stop.WorkSignalTests.test_codex_signs",
+    # test_subagent_history: 並列処理（ThreadPoolExecutor）・実 POSIX シェル・実 git・OS スキップを含むテストを除外。
+    "test_subagent_history.HistoryTests.test_failure_and_prompt_quoting",
+    # test_claude_subagent_history: 並列処理（ThreadPoolExecutor）・実 bash・実 git・OS スキップを含むテストを除外。
+    "test_claude_subagent_history.ClaudeHistoryTests.test_backslash_windows_transcript_path_is_stored_as_received",
+    "test_claude_subagent_history.ClaudeHistoryTests.test_failure_and_prompt_quoting",
+    # test_agent_dispatch_discovery: 全件オフライン・OS 非依存のため代表 3 件を選定。
+    "test_agent_dispatch_discovery.DiscoveryTests.test_config_env_and_path_are_deduplicated",
+    "test_agent_dispatch_discovery.DiscoveryTests.test_empty_and_invalid_config",
+    "test_agent_dispatch_discovery.DiscoveryTests.test_invalid_manifest_and_script_are_not_recommended",
+    # test_agent_dispatch_guard: Windows 専用の test_windows_hold_blocks_writes_and_delete（@unittest.skipUnless(os.name == 'nt', ...)）を除外。
+    "test_agent_dispatch_guard.GuardTests.test_probe_features_and_failure",
+    "test_agent_dispatch_guard.GuardTests.test_output_timeout_refused",
+    "test_agent_dispatch_guard.GuardTests.test_invalid_digest_and_path",
+    # test_agent_dispatch: real=True（実 git・実サブプロセス起動）および OS 権限依存スキップを含む結合テストを除外し、real=False の代表 4 件を選定。
+    "test_agent_dispatch.D1SelectionAndInstructions.test_detect_offers_only_the_other_cli_in_both_directions",
+    "test_agent_dispatch.D2PreflightVerification.test_mismatch_missing_and_unconfirmed_values_stop_before_main",
+    "test_agent_dispatch.D3StateAndSafety.test_state_path_front_matter_and_turns",
+    "test_agent_dispatch.HistoryLayout.test_state_is_stored_by_parent_and_target_in_both_directions",
+    # 分類漏れ・配布先互換・git 非起動検査
+    "test_daily_suite.DailySuiteCoverageTests.test_all_managed_test_modules_are_classified",
+    "test_daily_suite.DailySuiteCoverageTests.test_deployed_repo_ignores_user_tests_and_source_only_exclusions",
+    "test_daily_suite.DailySuiteCoverageTests.test_agent_dispatch_daily_tests_do_not_invoke_git",
 ]
 
 # The deploy skill and its bridge are source-only, absent in deployed repositories.
+# RegistrationTests inspects template-specific Hook ordering/keys and can conflict with custom Hooks in deployed repos.
 deploy_tests = Path(__file__).resolve().parents[2] / ".agents/skills/harness-deploy/scripts/tests"
 if deploy_tests.is_dir():
     sys.path.insert(0, str(deploy_tests))
@@ -55,6 +100,9 @@ if deploy_tests.is_dir():
         "test_deploy_harness.PlanKindTests.test_type_conflicts_stop_even_with_force",
         "test_deploy_harness.AntigravityDeployTests.test_initial_deploy_and_region_update_preserves_outside",
         "test_deploy_harness.AntigravityDeployTests.test_existing_gemini_merge_pending_and_edited_hooks_conflict_stops_writes",
+        "test_venv_notice.RegistrationTests.test_claude_groups_are_last_entries",
+        "test_venv_notice.RegistrationTests.test_codex_groups_are_last_entries",
+        "test_venv_notice.RegistrationTests.test_antigravity_key_is_separate_and_session_start_only",
     ]
 
 if __name__ == "__main__":

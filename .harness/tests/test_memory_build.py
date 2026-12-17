@@ -367,9 +367,53 @@ class WriteOrderAndFailureTests(Tree):
 
 
 class ScaleTests(Tree):
-    def test_generation_scales_to_a_few_thousand_records(self) -> None:
-        for i in range(2000):
-            self.put(f"{2026 + i % 3}/{1 + i % 12:02d}/m-{i:06d}.md", v2(f"題名{i}", f"[skill-{i % 7}]", "要約"))
+    """Scale checks: I/O counts run by default; the wall-clock run is opt-in with HARNESS_SCALE_TESTS=1 (it varies with machine load)."""
+
+    @staticmethod
+    def populate(root: Path, count: int) -> None:
+        for i in range(count):
+            path = root / ".repository-state/memory/long-term" / f"{2026 + i % 3}/{1 + i % 12:02d}/m-{i:06d}.md"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(v2(f"題名{i}", f"[skill-{i % 7}]", "要約"), encoding="utf-8")
+
+    @staticmethod
+    def count_io(root: Path, **kw) -> tuple[str, int, int]:
+        """Run memory_build; return (status, reads of long-term records, os.fsync calls)."""
+        original = Path.read_bytes
+        reads = 0
+
+        def counting(path: Path) -> bytes:
+            nonlocal reads
+            if "long-term" in path.parts:  # the write-side comparison reads index/ etc. and is not counted
+                reads += 1
+            return original(path)
+
+        with mock.patch.object(Path, "read_bytes", counting), mock.patch("os.fsync", wraps=os.fsync) as fsync:
+            status = harness.memory_build(root, **kw)[0]
+        return status, reads, fsync.call_count
+
+    def test_io_counts_scale_with_record_count(self) -> None:
+        # Measured: first build reads each record once and fsyncs 10 files (7 skill indexes + index.md + MEMORY.md + state);
+        # a fresh rerun reads and fsyncs nothing; force=True re-reads every record but writes nothing (same content).
+        # Update these if harness.py generation changes on purpose.
+        fsyncs = []
+        for count in (200, 400):
+            with tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                self.populate(root, count)
+                first = self.count_io(root)
+                self.assertEqual(("built", count), first[:2], f"first build, {count} records")
+                fsyncs.append(first[2])
+                self.assertEqual(("fresh", 0, 0), self.count_io(root), f"fresh rerun, {count} records")
+                self.assertEqual(("built", count, 0), self.count_io(root, force=True), f"forced rerun, {count} records")
+        self.assertEqual([10, 10], fsyncs)  # independent of the record count
+
+    @unittest.skipUnless(
+        os.environ.get("HARNESS_SCALE_TESTS") == "1",
+        "wall-clock scale test is opt-in: set HARNESS_SCALE_TESTS=1 to run it",
+    )
+    def test_generation_wall_clock_for_two_thousand_records(self) -> None:
+        self.populate(self.root, 2000)
         started = time.monotonic()
         self.assertEqual("built", self.build()[0])
         self.assertLess(time.monotonic() - started, 60)

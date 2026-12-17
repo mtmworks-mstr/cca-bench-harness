@@ -14,7 +14,7 @@
 
 外部の資料・抽出物は導入先で承認された保存先に置きます。
 
-配備では配るファイルと領域を `.harness/deployed.lock` に記録します。導入先の追加規定は `.repository-docs/local/index.md`、検査設定は `.harness/config/harness.local.toml` に置き、目印付きファイルの独自の内容は領域の外に置きます。配布記録は導入先の Git で共有します。
+配備では配るファイルと領域を `.harness/deployed.lock` に記録します。記録には配備元のコミット（`source_commit`）、配備元のタグから求めた版（`source_version`。タグがなければ `null`、キーがなければこの項目を記録しない版で配備した）、配った範囲に未コミットの変更があったか（`source_dirty`）、配備日時（`deployed_at`）が入り、配備した版はこれらの値で確かめます。導入先の追加規定は `.repository-docs/local/index.md`、検査設定は `.harness/config/harness.local.toml` に置き、目印付きファイルの独自の内容は領域の外に置きます。配布記録は導入先の Git で共有します。
 
 ## ハーネスの範囲
 

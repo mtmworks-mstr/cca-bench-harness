@@ -21,5 +21,6 @@
 - [operations/parallel-work.md](operations/parallel-work.md): 複数の親セッションが同時に作業するときの調整
 - [operations/plan-template.md](operations/plan-template.md): 計画書の作成の規則とテンプレート（第三者製の計画書作成用 Skill を使わないとき）
 - [operations/sandbox-verification.md](operations/sandbox-verification.md): 実行経路や権限の違い（sandbox・通信・書込み権限・shell・外部 CLI・Hook）が結果に影響する検証の前に読む。実効設定、OS・CLI の違い、文字コード、失敗の切り分け
+- [operations/wsl-linux-verification.md](operations/wsl-linux-verification.md): Windows の端末から WSL2 の Linux で検査するときに読む。作業ツリーのコピーと Linux 用の補正、環境の作成、検査の実行、報告に書くこと
 
 導入先の追加規定は `.repository-docs/local/index.md` に記載します（導入先だけにあるファイルです）。

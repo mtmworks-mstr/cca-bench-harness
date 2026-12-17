@@ -676,6 +676,24 @@ class ProcessTests(unittest.TestCase):
             env = {k: v for k, v in os.environ.items() if k not in ("VIRTUAL_ENV", "UV_CACHE_DIR")}
             env["PYTHONUTF8"] = "1"
 
+            # The hook runs with the Python that `uv run --no-sync --offline` picks in this repo, which has no
+            # dependencies installed. Python < 3.11 then lacks both tomllib and tomli, so harness.py cannot import:
+            # skip instead of failing for that environment. Any other probe result goes on to the real assertions.
+            (repo / "probe.py").write_text(
+                "import importlib.util, sys\n"
+                "sys.exit(0 if importlib.util.find_spec('tomllib') or importlib.util.find_spec('tomli') else 3)\n",
+                encoding="utf-8",
+            )
+            uv_prefix = mc_hooks["SessionStart"][0]["command"].rsplit(" python ", 1)[0]
+            probe = subprocess.run(
+                shell_prefix + [f"{uv_prefix} python -X utf8 ../probe.py"],
+                cwd=agents_dir,
+                capture_output=True,
+                env=env,
+            )
+            if probe.returncode == 3:
+                self.skipTest("the Python chosen by `uv run --no-sync` has neither tomllib nor tomli (needs Python 3.11+)")
+
             # 1. SessionStart via hooks.json command
             start_hook = mc_hooks["SessionStart"][0]
             start_payload = json.dumps({"hookEventName": "SessionStart", "conversationId": "proc-start"}).encode("utf-8")

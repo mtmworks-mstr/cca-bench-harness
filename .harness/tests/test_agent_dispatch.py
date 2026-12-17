@@ -121,14 +121,39 @@ if __name__ == "__main__":
 )
 
 _TEMPLATE = {}
+_TEMPLATE_LOCK = threading.Lock()
 
 
-def setUpModule():
-    """実 git を使うテスト用に、空のリポジトリの .git を1回だけ作る。"""
-    folder = tempfile.TemporaryDirectory()
-    unittest.addModuleCleanup(folder.cleanup)
-    subprocess.run(["git", "init", "-q", folder.name], check=True)
-    _TEMPLATE["git"] = Path(folder.name) / ".git"
+def _cleanup_git_template() -> None:
+    """遅延作成したテンプレート Git リポジトリがあれば解放する。"""
+    with _TEMPLATE_LOCK:
+        folder = _TEMPLATE.pop("folder", None)
+        _TEMPLATE.pop("git", None)
+    if folder is not None:
+        folder.cleanup()
+
+
+def _ensure_git_template() -> Path:
+    """実 git を使うテスト用に、空のリポジトリの .git を必要なときだけ1回作る。"""
+    with _TEMPLATE_LOCK:
+        git_dir = _TEMPLATE.get("git")
+        if git_dir is None:
+            folder = tempfile.TemporaryDirectory()
+            try:
+                subprocess.run(["git", "init", "-q", folder.name], check=True)
+            except Exception:
+                folder.cleanup()
+                raise
+            git_dir = Path(folder.name) / ".git"
+            _TEMPLATE["folder"] = folder
+            _TEMPLATE["git"] = git_dir
+            unittest.addModuleCleanup(_cleanup_git_template)
+        return git_dir
+
+
+def tearDownModule():
+    """遅延作成したテンプレート Git リポジトリがあれば解放する。"""
+    _cleanup_git_template()
 
 
 class Direction:
@@ -259,7 +284,7 @@ class Env:
         self.stubs.mkdir()
         self.real = real
         if real:
-            shutil.copytree(_TEMPLATE["git"], self.root / ".git")
+            shutil.copytree(_ensure_git_template(), self.root / ".git")
         # 正本の探索の根は必ず一時フォルダへ向け、実ホームを探索させない（計画 §7）。
         self.home = Path(tmp.name).resolve() / "home"
         self.codex_home = Path(tmp.name).resolve() / "codex-home"
