@@ -9,6 +9,6 @@ model: flash
 tools: [read_file, run_command]
 ---
 
-作業前に [delegate-review](../skills/delegate-review/SKILL.md) と [repository-memory の候補報告](../skills/repository-memory/references/candidate-report.md) を読み、delegate-review の『役割固有の作業方針』『報告と引継ぎ』と候補報告を適用する（親向けの起動・評価手順は実行しない）。必要に応じて `.repository-state/memory/index.md` を直接参照する。
+作業前に [delegate-review](../skills/delegate-review/SKILL.md) と [repository-memory の候補報告](../skills/repository-memory/references/candidate-report.md) を読み、delegate-review の『役割固有の作業方針』『報告と引継ぎ』と候補報告を適用する（親向けの起動・評価手順は実行しない）。必要に応じて `.harness/state/memory/index.md` を直接参照する。
 
 読み取り専用のレビュー担当として、親から割り当てられた変更を確認して報告する。ファイルを編集せず、`run_command` は読取り専用コマンドに限り、追加の委譲もしない。

@@ -58,7 +58,7 @@ class DiscoveryTests(unittest.TestCase):
         exe = self.home / '.local/bin' / ('claude.exe' if os.name == 'nt' else 'claude')
         exe.parent.mkdir(parents=True)
         exe.write_bytes(b'test')
-        config = self.root / '.repository-state/skills/agent-dispatch/agents.json'
+        config = self.root / '.harness/state/skills/agent-dispatch/agents.json'
         config.parent.mkdir(parents=True)
         config.write_text(json.dumps({'claude': {'executable': str(exe)}}), encoding='utf-8')
         os.environ['AGENT_DISPATCH_CLAUDE'] = str(exe)
@@ -75,7 +75,7 @@ class DiscoveryTests(unittest.TestCase):
         self.assertNotEqual(found[0]['id'], changed[0]['id'])
 
     def test_empty_and_invalid_config(self):
-        config = self.root / '.repository-state/skills/agent-dispatch/agents.json'
+        config = self.root / '.harness/state/skills/agent-dispatch/agents.json'
         config.parent.mkdir(parents=True)
         config.write_text('{', encoding='utf-8')
         found, errors = discovery.discover('claude', self.root)

@@ -34,7 +34,7 @@ class CodexWindowsAsciiTests(unittest.TestCase):
         config = self.root / '.agents/skills/repository-memory/references/stop-nudge.json'
         config.parent.mkdir(parents=True)
         config.write_text(json.dumps({'interval_turns': 1}), encoding='utf-8')
-        memory = self.root / '.repository-state/memory'
+        memory = self.root / '.harness/state/memory'
         memory.mkdir(parents=True)
         # The Hook builds the index from long-term records with the harness script next to it; enough Japanese records to exceed the cap.
         (self.root / '.harness/scripts').mkdir(parents=True)

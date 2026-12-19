@@ -14,11 +14,11 @@
 
 ## 通常の手順
 
-1. ①候補の提示と選択：`index.md`（生成物）の記録を、種類と直す先の案（長期記録になければ反映先の案）と一緒に示し（種類のない旧い記録は「種類は未記録」と示し、それで止めない）、改善する記憶をユーザーが選ぶ。あわせて、`.repository-state/skills/repository-memory/improvement-plans/` の中で（リポジトリがほかの探索先を定めていれば、そこも併せて読む）、改善計画のうち状態が計画中・承認済み・実施中のものを、作業ツリーのファイルを直接読んで探し（未コミットの計画も含めるため）、記憶 ID と照合して示す。途中の計画は、続ける・捨てる・作り直すをユーザーが選ぶ。
-2. ②計画の保存：改善計画を `.repository-state/skills/repository-memory/improvement-plans/<作成日>-<反映先または主題>/plan.md` に保存し、Git で追跡する（追跡の例外は `.repository-state/skills/.gitignore` が定める）。反映先が同じ記憶は 1 つの計画にまとめてよい。補助資料が要るときだけ同じフォルダに足し、フォルダは完了後も消さない。
+1. ①候補の提示と選択：`index.md`（生成物）の記録を、種類と直す先の案（長期記録になければ反映先の案）と一緒に示し（種類のない旧い記録は「種類は未記録」と示し、それで止めない）、改善する記憶をユーザーが選ぶ。あわせて、`.harness/state/skills/repository-memory/improvement-plans/` の中で（リポジトリがほかの探索先を定めていれば、そこも併せて読む）、改善計画のうち状態が計画中・承認済み・実施中のものを、作業ツリーのファイルを直接読んで探し（未コミットの計画も含めるため）、記憶 ID と照合して示す。途中の計画は、続ける・捨てる・作り直すをユーザーが選ぶ。
+2. ②計画の保存：改善計画を `.harness/state/skills/repository-memory/improvement-plans/<作成日>-<反映先または主題>/plan.md` に保存し、Git で追跡する（追跡の例外は `.harness/state/skills/.gitignore` が定める）。反映先が同じ記憶は 1 つの計画にまとめてよい。補助資料が要るときだけ同じフォルダに足し、フォルダは完了後も消さない。
 3. ③計画のレビュー：計画ごとに delegate-review で評価し、指摘を計画に反映する。記録は `plan.md` の「評価の履歴」節に書く。変異確認などのログは `.harness/.harness-results/` に置く。
 4. ④確認：指摘を反映した計画をユーザーが確認する。確認を求める前に、最後のレビュー後の変更を確かめる（手順は [delegate-review](../../delegate-review/SKILL.md)）。確認として受けた発言は、原文と、それを確認と判断した理由を、計画の「評価の履歴」と summary の「判断」に書く。
-5. ⑤実施：確認後に implement → review の順で行い、現行 delegate-verify に従って verify の起動要否を判定する。起動するときは review の後に行う。review では `- 反映の検証：` と `- 改善計画：` の行を目視で確かめる（構造検査は見ない）。verify に渡す範囲は、親が `git status` の差分で変更先を確かめて決める。通常の⑤は正本（Skill・規約・Hook・テスト・設定）を変えるので validate と、検査対象のファイルから改善計画へのリンクがないことの検索に加え check も渡す。記憶ファイル（`.repository-state/memory/`）と改善計画だけで、反映先の正本を変えない参照解除だけの改善なら、`memory build` の再実行による生成物の差分の確認とリンク検索を渡す（validate は渡さない）。verify の方法は [delegate-verify](../../delegate-verify/SKILL.md) に従う。
+5. ⑤実施：確認後に implement → review の順で行い、現行 delegate-verify に従って verify の起動要否を判定する。起動するときは review の後に行う。review では `- 反映の検証：` と `- 改善計画：` の行を目視で確かめる（構造検査は見ない）。verify に渡す範囲は、親が `git status` の差分で変更先を確かめて決める。通常の⑤は正本（Skill・規約・Hook・テスト・設定）を変えるので validate と、検査対象のファイルから改善計画へのリンクがないことの検索に加え check も渡す。記憶ファイル（`.harness/state/memory/`）と改善計画だけで、反映先の正本を変えない参照解除だけの改善なら、`memory build` の再実行による生成物の差分の確認とリンク検索を渡す（validate は渡さない）。verify の方法は [delegate-verify](../../delegate-verify/SKILL.md) に従う。
 
 `plan.md` の冒頭には、状態行 `- 状態：<値>。更新日：YYYY-MM-DD`、対象の記憶の ID と `long-term/` のパス、記憶ごとの結果を書く。状態を更新するのは親だけである。「承認済み」は、根拠の状態の「確認済み」とは別の語である。
 

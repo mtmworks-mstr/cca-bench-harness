@@ -14,3 +14,4 @@ __pycache__/
 *.key
 # harness:end id=gitignore
 # 導入先の追加設定はこの下に記載します。
+/.harness/backup/

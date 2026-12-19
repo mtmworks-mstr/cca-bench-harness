@@ -49,7 +49,7 @@ import uuid
 AUTO_COMPACT_WINDOW = 400000
 
 ROOT = Path(__file__).resolve().parents[2]
-STATE_ROOT = ROOT / ".repository-state" / "compact-plus" / "claude"
+STATE_ROOT = ROOT / ".harness/state" / "compact-plus" / "claude"
 SECTIONS = ("active_plan", "current_phase", "tasklist_summary", "session_decisions",
             "constraints_and_blockers", "worker_topology", "skills_invoked",
             "editing_files", "failed_attempts", "recovery_notes")

@@ -4,30 +4,32 @@
 [search]
 include = ["*.py", "*.md", "*.toml"]
 exclude_dirs = [".git", ".codex", ".venv", "uv.cache", ".harness-results", "__pycache__"]
-exclude_paths = [".repository-state/skills", ".repository-state/subagent-history", ".repository-state/compact-plus", ".repository-state/memory-context", ".repository-state/memory/index"]
+exclude_paths = [".harness/state/skills", ".harness/state/subagent-history", ".harness/state/compact-plus", ".harness/state/memory/context", ".harness/state/memory/index"]
 max_files = 20
 max_file_bytes = 1000000
 context_lines = 5
 max_output_chars = 4000
 
 [structure]
-markdown_dirs = [".repository-docs"]
+markdown_dirs = [".harness/docs", ".agents-docs"]
 required_files = [
   "AGENTS.md",
   "README.md",
-  ".repository-docs/index.md",
-  ".repository-docs/architecture.md",
-  ".repository-docs/conventions.md",
-  ".repository-docs/evidence-policy.md",
-  ".repository-docs/setup.md",
+  ".harness/docs/index.md",
+  ".agents-docs/index.md",
+  ".agents-docs/README.md",
+  ".harness/docs/architecture.md",
+  ".harness/docs/conventions.md",
+  ".harness/docs/evidence-policy.md",
+  ".harness/docs/setup.md",
   ".agents/skills/repository-memory/SKILL.md",
   ".agents/skills/agent-dispatch/examples/claude-code-cli.md",
   ".agents/skills/agent-dispatch/examples/codex-cli.md",
-  ".repository-state/compact-plus/.gitignore",
-  ".repository-docs/operations/compact-plus.md",
-  ".repository-docs/operations/subagent-history.md",
-  ".repository-docs/operations/repository-knowledge.md",
-  ".repository-docs/operations/parallel-work.md",
+  ".harness/state/compact-plus/.gitignore",
+  ".harness/docs/operations/compact-plus.md",
+  ".harness/docs/operations/subagent-history.md",
+  ".harness/docs/operations/repository-knowledge.md",
+  ".harness/docs/operations/parallel-work.md",
 ]
 skills = ["delegate-investigate", "delegate-implement", "delegate-review", "delegate-verify"]
 # 役割を持たない Skill。SKILL.md の frontmatter と、SKILL.md・references のリンクだけを検査する（役割の検査はかけない）。

@@ -1,16 +1,17 @@
 # 記憶フォルダの案内
 
-Git で共有する中期・長期の経験知を置きます。保存の方針は [保存方針](../../.repository-docs/operations/repository-knowledge.md)、手順は [repository-memory Skill](../../.agents/skills/repository-memory/SKILL.md) を参照してください。
+Git で共有する中期・長期の経験知を置きます。保存の方針は [保存方針](../../docs/operations/repository-knowledge.md)、手順は [repository-memory Skill](../../../.agents/skills/repository-memory/SKILL.md) を参照してください。
 
 ## 構成
 
 ```
-.repository-state/memory/
+.harness/state/memory/
   README.md                      # この文書（追跡する）
   .gitignore                     # 生成物を無視する
   index.md / MEMORY.md           # 生成物（追跡しない）
   index/<Skill名>.md             # 生成物。Skill ごとの索引（追跡しない）
   .build-state.json              # 生成物。入力の指紋（追跡しない）
+  context/                       # Git 管理外の Hook と索引生成の実行状態
   long-term/                     # 長期記録。1記録1ファイル
   sessions/                      # 中期記録。セッションごとのフォルダ
 ```

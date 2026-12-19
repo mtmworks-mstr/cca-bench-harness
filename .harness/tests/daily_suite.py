@@ -52,8 +52,8 @@ TESTS = [
     "test_antigravity_memory_context.StopTests.test_nudge_on_nth_turn_and_guards",
     "test_antigravity_memory_context.StopTests.test_work_signal_summary_reset_and_state_write_first",
     # test_venv_notice: ShellScriptTests / PowerShellScriptTests / CodexWindowsCommandTests は実シェル・OS/git スキップのため除外。
-    # test_scripts_have_no_carriage_return は Windows core.autocrlf=true 環境に依存し得るため改行方針確定まで除外。
     # RegistrationTests はテンプレート固有初期構成のため開発元限定ブロックへ配置。
+    "test_venv_notice.ScriptFileTests.test_scripts_have_no_carriage_return",
     "test_venv_notice.ScriptFileTests.test_scripts_use_no_external_command_or_uv_sync",
     # test_claude_compact_plus: 実 git・実 bash・並列処理（ThreadPoolExecutor）・OS スキップを含むテストを除外。
     "test_claude_compact_plus.ClaudeCompactPlusTests.test_precompact_saves_recoverable_backup_and_schema_state",

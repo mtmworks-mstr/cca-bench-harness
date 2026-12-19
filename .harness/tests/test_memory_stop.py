@@ -54,10 +54,10 @@ class Base(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.memory = self.root / '.repository-state/memory'
+        self.memory = self.root / '.harness/state/memory'
         self.sessions = self.memory / 'sessions'
         self.sessions.mkdir(parents=True)
-        self.state = self.root / '.repository-state/memory-context'
+        self.state = self.root / '.harness/state/memory/context'
         for module in MODULES.values():
             for name, value in (('ROOT', self.root), ('INDEX', self.memory / 'index.md'), ('STATE', self.state)):
                 p = patch.object(module, name, value)
@@ -184,9 +184,9 @@ class StopTests(Base):
 
     def test_hook_does_not_write_memory(self):
         path = self.write_summary(sname('a'), '- 記録状態：作業中\n')
-        before = sorted(str(p) for p in self.memory.rglob('*'))
+        before = sorted(str(p) for p in self.memory.rglob('*') if p != self.state and self.state not in p.parents)
         self.run_turns(25)
-        self.assertEqual(sorted(str(p) for p in self.memory.rglob('*')), before)
+        self.assertEqual(sorted(str(p) for p in self.memory.rglob('*') if p != self.state and self.state not in p.parents), before)
         self.assertEqual(path.read_text(encoding='utf-8'), '- 記録状態：作業中\n')
 
     def test_state_write_failure_emits_nothing(self):
@@ -311,7 +311,7 @@ class WorkSignalTests(Base):
                 content = path.read_text(encoding='utf-8')
                 self.assertEqual(set(json.loads(content)), {'turns', 'last_prompt_turn', 'prompts', 'summary_mtime'})
                 self.assertNotIn('秘密', content)
-        self.assertEqual(list(self.memory.rglob('*.json')), [])
+        self.assertEqual([p for p in self.memory.rglob('*.json') if self.state not in p.parents], [])
 
     def test_text_names_skill_section(self):
         for module in MODULES.values():

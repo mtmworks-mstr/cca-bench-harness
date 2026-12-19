@@ -163,7 +163,7 @@ def discover(target: str, root: Path) -> tuple[list[dict], list[str]]:
         except (ValueError, TypeError, OSError) as error:
             errors.append(f'{source}: {error}')
 
-    config = root / '.repository-state' / 'skills' / 'agent-dispatch' / 'agents.json'
+    config = root / '.harness/state' / 'skills' / 'agent-dispatch' / 'agents.json'
     try:
         data = json.loads(config.read_text(encoding='utf-8'))
         if not isinstance(data, dict):

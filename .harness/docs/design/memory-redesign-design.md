@@ -4,7 +4,7 @@
 >
 > 改版履歴：v2（2026-11-21）記録の置き場を作成月へ、索引と要約を生成物へ、front matter を v2 へ改めた。変更箇所は 5（構造）、5.1（並行作業）、6.1・6.2・7.1（front matter）、7.2・7.3（要約と索引の生成）、8・8.1（運用と Hook）、8.3（Hook と生成の注入）。v2（2026-11-29）8.1 の SessionStart の通知から他のセッションの記録を外した。
 
-2026-11-12時点の調査に基づく設計資料。2026-11-13に改訂した。改訂理由は、同日の検査で SessionEnd Hook が何も記録せず、仕様上も出力がモデルに届かないと分かったため、記録の契機を Stop Hook へ改めたことである（[8.1](#81-記録の契機と-hook)）。以下の提案や未確認事項は現行実装や規約を示すものではない。現行の保存方針は [リポジトリ経験知の保存方針](../operations/repository-knowledge.md)、手順は [repository-memory Skill](../../.agents/skills/repository-memory/SKILL.md) を参照する。
+2026-11-12時点の調査に基づく設計資料。2026-11-13に改訂した。改訂理由は、同日の検査で SessionEnd Hook が何も記録せず、仕様上も出力がモデルに届かないと分かったため、記録の契機を Stop Hook へ改めたことである（[8.1](#81-記録の契機と-hook)）。以下の提案や未確認事項は現行実装や規約を示すものではない。現行の保存方針は [リポジトリ経験知の保存方針](../operations/repository-knowledge.md)、手順は [repository-memory Skill](../../../.agents/skills/repository-memory/SKILL.md) を参照する。
 
 ## 1. 背景と解決する問題
 
@@ -46,7 +46,7 @@
 
 ### 2.3 記憶と正式な規約の関係
 
-記憶は条件付きの観測・経験知であり、現在のユーザー指示や正式な規約を上書きしない。必須規約と確定設計は引き続き`.repository-docs/`、作業手順はSkillを正本とする。記憶を正式な規約へ反映する場合は、通常の変更・レビュー・検証を別途行う。
+記憶は条件付きの観測・経験知であり、現在のユーザー指示や正式な規約を上書きしない。必須規約と確定設計は引き続き`.harness/docs/`、作業手順はSkillを正本とする。記憶を正式な規約へ反映する場合は、通常の変更・レビュー・検証を別途行う。
 
 ## 3. 合意したメモリのマトリクス
 
@@ -97,7 +97,7 @@
 ## 5. 設計案：フォルダと参照の構造
 
 ```text
-.repository-state/memory/
+.harness/state/memory/
 ├── README.md                          # 構成・生成物（追跡する）
 ├── .gitignore                         # index.md, index/, MEMORY.md, .build-state.json を無視
 ├── index.md / MEMORY.md               # 生成物（追跡しない）
@@ -374,7 +374,7 @@ created_at: 2026-11-21
   - 前回の促しから N ターンが経過した。
   - このターンに作業の兆候があり、かつ、まだ一度も促しておらず summary の更新による数え直しもない（最終促しのターンが 0）か、前回の促しから M ターン以上経過した。
 - (d) summary が変化しないまま促した回数が K 回未満である。K 回に達したら、そのセッションでは促しを止める。ID の照合に失敗し続ける場合も、この条件で止まる。
-- (e) N=10、K=3、M=3、T=5 を既定値とする（T は兆候の判定に使う）。数値の正本は [促しの設定ファイル](../../.agents/skills/repository-memory/references/stop-nudge.json)（説明は [stop-nudge.md](../../.agents/skills/repository-memory/references/stop-nudge.md)）で、Hook が Stop のたびに読み、無効な値は既定値に戻る。
+- (e) N=10、K=3、M=3、T=5 を既定値とする（T は兆候の判定に使う）。数値の正本は [促しの設定ファイル](../../../.agents/skills/repository-memory/references/stop-nudge.json)（説明は [stop-nudge.md](../../../.agents/skills/repository-memory/references/stop-nudge.md)）で、Hook が Stop のたびに読み、無効な値は既定値に戻る。
 
 作業の兆候は、そのターン（最後のユーザー入力、Codex は最後の `task_started` 以降）の次のいずれかである。判定材料は Hook 入力の `transcript_path` の末尾 512KB に限り、読めない・形式が想定外なら兆候なしとして N ターンの判定だけに戻る（失敗で促しを増やさない）。
 
@@ -395,7 +395,7 @@ created_at: 2026-11-21
 #### Hook の実行状態
 
 - Hook は記憶を書かない。
-- 保存するのは、ターン数、最終促しのターン、促し回数、summary の更新時刻だけである。兆候の判定結果と transcript の内容は保存しない。保存先は Git 管理外の `.repository-state/memory-context/<env>/` で、最初の Stop で作成する。
+- 保存するのは、ターン数、最終促しのターン、促し回数、summary の更新時刻だけである。兆候の判定結果と transcript の内容は保存しない。保存先は Git 管理外の `.harness/state/memory/context/<env>/` で、最初の Stop で作成する。
 - summary の内容、学び、「未完」の意味は保存しない。そのため、この状態は中期・長期の記録にも未完マーカーにも当たらない。既存の通知済み状態（`memory_context.py:490-499`）と同じ扱いである。
 - 保存禁止のセッションでもこの状態は書く。
 
@@ -443,8 +443,8 @@ created_at: 2026-11-21
 | 実装・設定・テスト | `.harness/tests/test_memory_end.py` | SessionEnd のテストを削除し、Stop のテストに置き換える |
 | 実装・テスト（2026-11-13 追加） | 両 `memory_context.py` の `work_signal`、`.harness/tests/test_memory_stop.py` | 作業の兆候による促し（M・T、transcript の末尾読取り）と、促し文への効率化の明記 |
 | 現行規約・案内 | `.agents/skills/repository-memory/SKILL.md` L35 | SessionEnd の記述を Stop の方針に直す |
-| 現行規約・案内 | `.repository-docs/operations/repository-knowledge.md`、`README.md` | 同上 |
-| 既存の記憶記録 | `.repository-state/memory/sessions/2026/11/2026-11-13-s-3dd4db12-aa38-4a67-8f34-b94cebc77e92/general/l-5f4d3f77-8504-4fda-b187-3d8d4c78d418.md`、`.repository-state/memory/long-term/2026/11/m-f252a1b9-c678-4ead-bffd-c83310d8f778.md` | 事実の記録なので書き換えず、追記で注記する |
+| 現行規約・案内 | `.harness/docs/operations/repository-knowledge.md`、`README.md` | 同上 |
+| 既存の記憶記録 | `.harness/state/memory/sessions/2026/11/2026-11-13-s-3dd4db12-aa38-4a67-8f34-b94cebc77e92/general/l-5f4d3f77-8504-4fda-b187-3d8d4c78d418.md`、`.harness/state/memory/long-term/2026/11/m-f252a1b9-c678-4ead-bffd-c83310d8f778.md` | 事実の記録なので書き換えず、追記で注記する |
 
 2026-11-13 の検査で見つかった現行実装の欠陥は対応した（実配送は未確認）。
 

@@ -107,7 +107,7 @@ uv --cache-dir <repository-root>/uv.cache sync
 | `inspect_repo.py search` / `show` | `search` は一致したファイルと最初の行番号を一覧にし、`show` は指定行の周辺だけを表示します。結果が上限に達したら検索語や対象を絞ります |
 | `harness.py validate` | 設定、必須ファイル、役割定義、文書の参照先、共通ファイルへの環境固有記述の混入などを検査します。`--env codex`・`--env claude`・`--env antigravity` を付けると共通部分とその環境だけを検査します（省略時は設定済みの全環境） |
 | `harness.py check` | 構造検査に加え、設定済みのコマンドを実行します。生出力は `.harness/.harness-results/` の実行別ディレクトリに残るため、失敗時は要約から該当ログを確認します |
-| [`.harness/config/harness.toml`](../.harness/config/harness.toml) | 検査コマンド、検索範囲、表示上限、ログ先の正本です（導入先の変更は `.harness/config/harness.local.toml` に記載） |
+| [`.harness/config/harness.toml`](../config/harness.toml) | 検査コマンド、検索範囲、表示上限、ログ先の正本です（導入先の変更は `.harness/config/harness.local.toml` に記載） |
 
 ## 実行環境ごとの有効化手順
 
@@ -132,7 +132,7 @@ uv --cache-dir <repository-root>/uv.cache sync
 
 3 環境とも初期有効の `Stop` Hook により、一定ターンごと、または編集・エラー・サブエージェント・多数のツール呼出しなどの作業兆候があるターンに、summary 未更新のまま最大 3 回まで、エージェントへ経験知の記録（summary 作成・更新）を促す指示が自動送出されます。
 
-- **頻度変更・実質停止**: [`.agents/skills/repository-memory/references/stop-nudge.json`](../.agents/skills/repository-memory/references/stop-nudge.json) の値を 1 以上の整数で変更します（Hook は Stop のたびに読み直すため再起動不要）。`0` 以下を指定すると初期値に戻るため、実質的に促しを止めたい場合は極端に大きい整数を指定します。各キーの意味や挙動は [stop-nudge.md](../.agents/skills/repository-memory/references/stop-nudge.md) を参照してください。※ このファイルはハーネス配布対象（`.harness/deployed.lock` 記録対象）のため、変更すると次回の再配備で衝突（`conflict`）になります。再配備時は差分を確認して調整値を引き継いでください。
+- **頻度変更・実質停止**: [`.agents/skills/repository-memory/references/stop-nudge.json`](../../.agents/skills/repository-memory/references/stop-nudge.json) の値を 1 以上の整数で変更します（Hook は Stop のたびに読み直すため再起動不要）。`0` 以下を指定すると初期値に戻るため、実質的に促しを止めたい場合は極端に大きい整数を指定します。各キーの意味や挙動は [stop-nudge.md](../../.agents/skills/repository-memory/references/stop-nudge.md) を参照してください。※ このファイルはハーネス配布対象（`.harness/deployed.lock` 記録対象）のため、変更すると次回の再配備で衝突（`conflict`）になります。再配備時は差分を確認して調整値を引き継いでください。
 
 ## 導入先で Python 3.10 を使う場合
 

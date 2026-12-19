@@ -4,7 +4,7 @@
 
 ## 手順
 
-検査を通常と異なる実行経路・権限で実行するとき、または実行経路や権限の違い（sandbox・通信・書込み権限・shell・外部 CLI・Hook）が結果に影響する失敗を調べるときは、先に [sandbox 検証と shell 操作](../../../../.repository-docs/operations/sandbox-verification.md) を読む。
+検査を通常と異なる実行経路・権限で実行するとき、または実行経路や権限の違い（sandbox・通信・書込み権限・shell・外部 CLI・Hook）が結果に影響する失敗を調べるときは、開発元の場合は先に `.agents-docs/operations/sandbox-verification.md` を読む。
 
 1. `git status --porcelain --untracked-files=all` で、その作業の範囲の変更ファイルを列挙する。
 2. `.harness/config/harness.toml` を読み、各ファイルを次のキーと照合する。

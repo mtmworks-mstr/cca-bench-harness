@@ -45,7 +45,7 @@ LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+(.*?)\s*$")
 FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})")
 SKILL_NAME = re.compile(r"[a-z][a-z0-9-]*\Z")
-MEMORY_DIR = ".repository-state/memory"
+MEMORY_DIR = ".harness/state/memory"
 MEMORY_STATE = re.compile(r"^(-\s*)?状態\s*[：:]")
 MEMORY_TARGET = re.compile(r"^-\s*反映先\s*[：:]")
 MEMORY_RECURRENCE = re.compile(r"^-\s*再発\s*[：:]")
@@ -61,7 +61,7 @@ LINK_LABEL = re.compile(r"\[([^\]]*)\]\([^)]*\)")
 # 生成器の版。出力の形を変えたら上げる（指紋に含まれ、全生成物が作り直される）。
 MEMORY_GENERATOR_VERSION = "1"
 MEMORY_BUILD_STATE = ".build-state.json"
-MEMORY_LOCK = ".repository-state/memory-context/memory-build.lock"
+MEMORY_LOCK = ".harness/state/memory/context/memory-build.lock"
 # 索引が上限を超えたときの注入が収まるかの目安（上限10000字から前置きの概算を引いた値）。実際の切り詰めは Hook が行う。
 MEMORY_WARN_BUDGET = 7500
 ANTIGRAVITY_PRETOOL_COMMAND = "uv run --no-cache --project .. --locked --no-sync --offline python -X utf8 hooks/pretool_guard.py"
@@ -1183,7 +1183,7 @@ def generate_memory(records: list[MemoryRecord]) -> tuple[dict[str, str], list[s
         "# リポジトリ経験知の索引",
         "",
         "有効・見直し必要の記録を Skill ごとに並べた生成物です（`harness.py memory build` が作ります。手で編集しません）。"
-        "リンクは `.repository-state/memory/` からの相対パスです。反映済み・失効を含む全件は `.repository-state/memory/MEMORY.md` にあります。",
+        "リンクは `.harness/state/memory/` からの相対パスです。反映済み・失効を含む全件は `.harness/state/memory/MEMORY.md` にあります。",
         "",
     ]
     body = _memory_sections(groups, free, "", False)

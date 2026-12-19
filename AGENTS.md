@@ -1,8 +1,9 @@
-<!-- harness:begin id=agents sha=e0ab42dbd43e99ec9db834a1fb00b88768960364 -->
+<!-- harness:begin id=agents sha=9d9561ea8b564895a7a9108f9e7ca52e11b77415 -->
 # このリポジトリの案内図
 
-ハーネスの全体像: [.repository-docs/index.md](.repository-docs/index.md)
-リンク先は作業に必要なものだけを参照する。 
+作業開始時に [.agents-docs/index.md](.agents-docs/index.md) を単独で全文読み、リポジトリ固有の規定と今回の作業に適用される必読文書を確認する。出力が省略された場合は、連続する行範囲に分けて末尾まで読む。
+
+ハーネスの全体像は [.harness/docs/index.md](.harness/docs/index.md) にある。この案内図のリンク先は作業に必要なものだけを参照する。
 
 ## サブエージェントの運用規定
 
@@ -10,7 +11,7 @@
 - 実装: `delegate-implement` Skill（[手順](.agents/skills/delegate-implement/SKILL.md)）
 - レビュー: `delegate-review` Skill（[手順](.agents/skills/delegate-review/SKILL.md)）
 - 検証: `delegate-verify` Skill（[手順](.agents/skills/delegate-verify/SKILL.md)）
-- 長期経験知の索引: `.repository-state/memory/index.md`（生成物。構成は [README](.repository-state/memory/README.md)）
+- 長期経験知の索引: `.harness/state/memory/index.md`（生成物。構成は [README](.harness/state/memory/README.md)）
 
 次の方針で役割を分担します。各 Skill が定める直接処理の例外（小規模な作業、ユーザーによる親の直接処理の明示、指定役割の起動不可）は、これらの方針より優先します。agent-dispatch で起動された子には適用しません。
 
@@ -75,17 +76,17 @@
 - 回答・文書・コードの修正時は以下を考慮し、単純な追記をさける。
   - 既存の記述や処理との重複を整理し、可読性を考慮したマージを行う。
   - 目的の異なる内容・独立して変更できる処理は、読みやすい単位に分割する。
-- 未達・未確認は、[根拠規約](.repository-docs/evidence-policy.md#統合時の照合)に従い、阻害条件と関連ファイルを添えて報告する。
-- フォルダ内の操作の前には対象フォルダの `README.md` を確認します。詳細は [運用規約](.repository-docs/conventions.md) に従います。
+- 未達・未確認は、[根拠規約](.harness/docs/evidence-policy.md#統合時の照合)に従い、阻害条件と関連ファイルを添えて報告する。
+- フォルダ内の操作の前には対象フォルダの `README.md` を確認します。詳細は [運用規約](.harness/docs/conventions.md) に従います。
 - 準備済み環境での通常実行は、対象リポジトリの `.venv` の Python を直接使います。Windows は `./.venv/Scripts/python.exe`、POSIX は `./.venv/bin/python` をルートから実行します。環境の作成・同期などには uv を使います。
 - uv コマンドの実行時は、作業ディレクトリにかかわらず対象リポジトリのルートにある `uv.cache` を使います。`uv --cache-dir <repository-root>/uv.cache ...` と明示し、`<repository-root>` は対象リポジトリのルートの絶対パスに置き換えてください。
-- `git worktree` でブランチを作成したら、作業前にそのルートで `uv sync` を実行します。`.venv` が無いという通知が出たときは、利用者の許可を得てから実行します（利用者と対話できない子は実行せず、親に報告します）。詳細は [環境構築](.repository-docs/setup.md#step-1-仮想環境の作成と同期) に従います。
+- `git worktree` でブランチを作成したら、作業前にそのルートで `uv sync` を実行します。`.venv` が無いという通知が出たときは、利用者の許可を得てから実行します（利用者と対話できない子は実行せず、親に報告します）。詳細は [環境構築](.harness/docs/setup.md#step-1-仮想環境の作成と同期) に従います。
 
 ## 計画書作成時のレビュー規定
 
 本規定は、第三者製の計画書作成用 Skill を使わずに計画書を作成・変更するとき（Plan mode、チャットでの計画書作成・変更の依頼）に適用します。第三者製の計画書作成用 Skill で作った計画書は、後から変更する場合も対象外です。
 
-計画書は、ユーザーが別の書式を指定しない限り、[計画書テンプレート](.repository-docs/operations/plan-template.md) の作成の規則とテンプレートに従って作成します。
+計画書は、ユーザーが別の書式を指定しない限り、[計画書テンプレート](.harness/docs/operations/plan-template.md) の作成の規則とテンプレートに従って作成します。
 
 - 計画書の初回作成時は、`delegate-review` Skill で計画全体を自動レビューします。大きな変更時も自動レビューし、再レビューの範囲は同 Skill に従います。
 - 変更が影響なし・軽微・大きいのどれかは、エージェントが [影響度判定の基準](.agents/skills/delegate-review/references/change-impact.md) の範囲と深度で判断します。影響なしの変更は再レビューも件数への算入もしません。軽微な変更ではレビューを省略できますが、省略した場合はその理由をユーザーに報告します。

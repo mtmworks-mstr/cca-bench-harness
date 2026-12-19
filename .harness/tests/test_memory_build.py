@@ -34,7 +34,7 @@ class Tree(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.memory = self.root / ".repository-state/memory"
+        self.memory = self.root / ".harness/state/memory"
 
     def put(self, relative: str, text: str) -> Path:
         path = self.memory / "long-term" / relative
@@ -112,11 +112,11 @@ class GenerationTests(Tree):
     def test_output_is_deterministic(self) -> None:
         self.sample()
         self.build()
-        first = {p.relative_to(self.memory).as_posix(): p.read_bytes() for p in self.memory.rglob("*") if p.is_file() and "long-term" not in p.parts and p.name != ".build-state.json"}
+        first = {p.relative_to(self.memory).as_posix(): p.read_bytes() for p in self.memory.rglob("*") if p.is_file() and "long-term" not in p.parts and p.name != ".build-state.json" and "context" not in p.relative_to(self.memory).parts}
         for path in (self.memory / "long-term").rglob("*.md"):
             os.utime(path, (1, 1))
         self.build(force=True)
-        second = {p.relative_to(self.memory).as_posix(): p.read_bytes() for p in self.memory.rglob("*") if p.is_file() and "long-term" not in p.parts and p.name != ".build-state.json"}
+        second = {p.relative_to(self.memory).as_posix(): p.read_bytes() for p in self.memory.rglob("*") if p.is_file() and "long-term" not in p.parts and p.name != ".build-state.json" and "context" not in p.relative_to(self.memory).parts}
         self.assertEqual(first, second)
         self.assertNotIn(b"\r", b"".join(first.values()))
 
@@ -187,7 +187,7 @@ class GenerationTests(Tree):
         self.assertEqual([("delegate-implement", 15), ("yeet", 15)], counts)
         self.assertEqual(30, len(free))
         text = harness.memory_overflow_text(self.read("index.md"), 10000)
-        self.assertIn("- delegate-implement（15件）: .repository-state/memory/index/delegate-implement.md", text)
+        self.assertIn("- delegate-implement（15件）: .harness/state/memory/index/delegate-implement.md", text)
         self.assertIn("作業で使う Skill のファイルを読んでください", text)
         self.assertEqual(30, text.count("](long-term/f"))
         short = harness.memory_overflow_text(self.read("index.md"), 900)
@@ -326,6 +326,15 @@ class WriteOrderAndFailureTests(Tree):
                 self.build()
         self.assertFalse((self.memory / "index.md").exists())
 
+    def test_lock_location_contention_and_release(self) -> None:
+        self.sample()
+        expected = self.memory / "context" / "memory-build.lock"
+        self.assertEqual(expected, self.root / harness.MEMORY_LOCK)
+        with harness._memory_lock(expected, 0) as taken:
+            self.assertTrue(taken)
+            self.assertTrue(expected.exists())
+            self.assertEqual("busy", self.build()[0])
+        self.assertEqual("built", self.build()[0])
     def test_busy_lock_leaves_existing_files_alone(self) -> None:
         self.sample()
         self.build()
@@ -372,7 +381,7 @@ class ScaleTests(Tree):
     @staticmethod
     def populate(root: Path, count: int) -> None:
         for i in range(count):
-            path = root / ".repository-state/memory/long-term" / f"{2026 + i % 3}/{1 + i % 12:02d}/m-{i:06d}.md"
+            path = root / ".harness/state/memory/long-term" / f"{2026 + i % 3}/{1 + i % 12:02d}/m-{i:06d}.md"
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(v2(f"題名{i}", f"[skill-{i % 7}]", "要約"), encoding="utf-8")
 

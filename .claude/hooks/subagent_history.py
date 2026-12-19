@@ -16,7 +16,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 # The guidance runs under Git Bash on Windows, where the venv has Scripts/python.exe instead of bin/python.
 VENV_PYTHON = ".venv/Scripts/python.exe" if os.name == "nt" else ".venv/bin/python"
-RECORDS = ROOT / ".repository-state" / "subagent-history" / "claude" / "records"
+RECORDS = ROOT / ".harness/state" / "subagent-history" / "claude" / "records"
 FIELDS = ("session_id", "agent_id", "agent_type", "agent_transcript_path")
 MAX_LINES = 200
 MAX_CHARS = 20000

@@ -1,6 +1,8 @@
 """Local behavior checks for the subagent history hook."""
 import json
 import os
+import runpy
+import shlex
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import shutil
@@ -23,7 +25,7 @@ class HistoryTests(unittest.TestCase):
         self.script = self.root / '.codex/hooks/subagent_history.py'
         self.script.parent.mkdir(parents=True)
         shutil.copyfile(SCRIPT, self.script)
-        self.records = self.root / '.repository-state/subagent-history/codex/records'
+        self.records = self.root / '.harness/state/subagent-history/codex/records'
 
     def invoke(self, *args, payload=None):
         return subprocess.run([sys.executable, str(self.script), *args], input=payload, capture_output=True)
@@ -37,8 +39,8 @@ class HistoryTests(unittest.TestCase):
         self.assertTrue(all(json.loads(r.stdout) == {} for r in results))
         files = list(self.records.glob('*.json'))
         self.assertEqual(len(files), 4)
-        self.assertFalse((self.root / '.repository-state/subagent-history/records').exists())
-        self.assertFalse((self.root / '.repository-state/subagent-history/claude/records').exists())
+        self.assertFalse((self.root / '.harness/state/subagent-history/records').exists())
+        self.assertFalse((self.root / '.harness/state/subagent-history/claude/records').exists())
         self.assertTrue(all('SECRET' not in f.read_text(encoding='utf-8') for f in files))
         listing = json.loads(self.invoke('list', '--session-id', 's1', '--json').stdout)['records']
         self.assertEqual(len(listing), 4)
@@ -60,6 +62,11 @@ class HistoryTests(unittest.TestCase):
         self.assertEqual(len(json.loads(self.invoke('list', '--session-id', 's1', '--agent-id', 'a2', '--json').stdout)['records']), 1)
 
     def test_failure_and_prompt_quoting(self):
+        self.root = Path(self.temp.name) / "repo's space"
+        self.script = self.root / '.codex/hooks/subagent_history.py'
+        self.script.parent.mkdir(parents=True)
+        shutil.copyfile(SCRIPT, self.script)
+        self.records = self.root / '.harness/state/subagent-history/codex/records'
         self.records.parent.mkdir(parents=True)
         self.records.write_text('blocked', encoding='utf-8')
         result = self.invoke('subagent-stop', payload=b'{"session_id":"s"}')
@@ -67,8 +74,23 @@ class HistoryTests(unittest.TestCase):
         self.assertIn('systemMessage', json.loads(result.stdout))
         payload = b'\xef\xbb\xbf' + json.dumps({'session_id': "x'; echo bad"}).encode()
         context = json.loads(self.invoke('user-prompt-submit', payload=payload).stdout)['hookSpecificOutput']['additionalContext']
-        self.assertIn("x''; echo bad", context)
-        self.assertIn('.venv', context)
+        helper = runpy.run_path(str(self.script))['_venv_python']
+        root = self.root.resolve()
+        self.assertEqual(helper(root, 'nt'), root / '.venv/Scripts/python.exe')
+        self.assertEqual(helper(root, 'posix'), root / '.venv/bin/python')
+        if os.name == 'nt':
+            self.assertIn('Windows PowerShell: & ', context)
+            self.assertNotIn('POSIX shell:', context)
+            self.assertIn("x''; echo bad", context)
+            python = str(root / '.venv/Scripts/python.exe').replace("'", "''")
+            self.assertIn(f"& '{python}'", context)
+            self.assertNotIn(str(root / '.venv/bin/python'), context)
+        else:
+            self.assertIn('POSIX shell:', context)
+            self.assertNotIn('Windows PowerShell:', context)
+            self.assertIn(shlex.quote("x'; echo bad"), context)
+            self.assertIn(shlex.quote(str(root / '.venv/bin/python')), context)
+            self.assertNotIn(str(root / '.venv/Scripts/python.exe'), context)
         self.assertIn('-X utf8', context)
         self.assertIn('systemMessage', json.loads(self.invoke('subagent-stop', payload=b'bad').stdout))
 
@@ -88,11 +110,14 @@ class HistoryTests(unittest.TestCase):
         subdir.mkdir()
         hooks = json.loads(HOOKS.read_text(encoding='utf-8'))['hooks']
         for event, payload in [('SubagentStop', b'{"session_id":"space","agent_id":"a"}'), ('UserPromptSubmit', b'{"session_id":"space"}')]:
-            command = hooks[event][0]['hooks'][0]['command']
+            commands = [hook['command'] for group in hooks[event] for hook in group['hooks']
+                        if 'subagent_history.py' in hook.get('command', '')]
+            self.assertEqual(len(commands), 1)
+            command = commands[0]
             result = subprocess.run(command, shell=True, cwd=subdir, input=payload, capture_output=True, env={**os.environ, 'UV_CACHE_DIR': str(Path(self.temp.name) / 'uv-cache')})
             self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
             self.assertIn('hookSpecificOutput' if event == 'UserPromptSubmit' else '{}', result.stdout.decode())
-        self.assertEqual(len(list((space_root / '.repository-state/subagent-history/codex/records').glob('*.json'))), 1)
+        self.assertEqual(len(list((space_root / '.harness/state/subagent-history/codex/records').glob('*.json'))), 1)
 
 
 if __name__ == '__main__':

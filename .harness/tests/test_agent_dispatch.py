@@ -63,7 +63,7 @@ def stub_main(here, argv, data, cwd):
     }
     if call.get("probe"):
         found = []
-        for dp, _, fs in os.walk(os.path.join(cwd, ".repository-state")):
+        for dp, _, fs in os.walk(os.path.join(cwd, ".harness/state")):
             for name in fs:
                 if name.endswith(".md"):
                     found.append(Path(dp, name).read_text(encoding="utf-8"))
@@ -315,7 +315,7 @@ class Env:
         test.addCleanup(patcher.stop)
         test.addCleanup(self._assert_only_temporary_roots)
         self.write_gitignore(True)
-        self.base = self.root / ".repository-state" / "skills" / "agent-dispatch"
+        self.base = self.root / ".harness/state" / "skills" / "agent-dispatch"
         (self.stubs / "stub.py").write_text(STUB, encoding="utf-8")
         if os.name == "nt":
             self.exe = self.stubs / "child.cmd"
@@ -396,7 +396,7 @@ class Env:
                     args, 0, str(self.root).encode(), b""
                 )
             ignored = (
-                (self.root / ".repository-state/skills/.gitignore")
+                (self.root / ".harness/state/skills/.gitignore")
                 .read_text(encoding="utf-8")
                 .startswith("*")
             )
@@ -410,7 +410,7 @@ class Env:
             self.test.addCleanup(patcher.stop)
 
     def write_gitignore(self, ignore: bool) -> None:
-        folder = self.root / ".repository-state" / "skills"
+        folder = self.root / ".harness/state" / "skills"
         folder.mkdir(parents=True, exist_ok=True)
         (folder / ".gitignore").write_text(
             "*\n!.gitignore\n" if ignore else "", encoding="utf-8"
@@ -2291,7 +2291,7 @@ class HistoryLayout(DirectionalCase):
             expected = f"2026/01/parent-1/{env.dir.target}/theme-a.md"
             self.assertEqual(
                 result["state_file"],
-                f".repository-state/skills/agent-dispatch/{expected}",
+                f".harness/state/skills/agent-dispatch/{expected}",
             )
             self.assertEqual(
                 [p.relative_to(env.base).as_posix() for p in env.topic_files()],

@@ -54,9 +54,11 @@ ALLOWED = [
     'pwd', 'echo hello', 'echo "a > b; c && d"', "echo 'a | b $(x)'", 'git diff | head -n 5', 'cat a.md | grep x | wc -l',
     'git diff --stat | rg -c py', 'sort a.txt', 'diff a b',
     'sort -rn a', 'sort -t, -k2,2 a', 'sort --reverse --key=2 a', 'git grep -n -i -e "a b" -- src', 'git grep -c foo', 'git grep --count --line-number foo',
+    'cat .harness/state/memory/index.md', 'ls .harness/state/memory/long-term', 'git grep -n foo -- .harness/state/memory',
     'git log -p --no-ext-diff --no-textconv -3', 'git diff --stat --name-only', 'cat .env.example', 'tail -n 20 a.log', 'rg --pretty-not-used-name x' if False else 'rg --files',
 ]
 DENIED = [
+    'echo x > .harness/state/memory/index.md', 'tee .harness/state/memory/MEMORY.md',
     'echo hi > x.txt', 'echo hi >> x.txt', 'cat a 2>&1', 'cat < a', 'tee x', 'cat a | tee x', 'sed -i s/a/b/ x', 'sed -n 1p x',
     'ls; rm -rf x', 'ls && rm x', 'ls || rm x', 'ls & rm x', 'ls\nrm x', 'echo $(rm x)', 'echo `rm x`', 'echo "$(rm x)"',
     'echo ${x}', '(ls)', 'ls | sh', 'ls | bash', 'cat list | xargs rm', 'ls |', '| ls', '', '   ', 'echo "unterminated',

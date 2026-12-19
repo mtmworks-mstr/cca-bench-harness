@@ -1,6 +1,7 @@
 # Notify that the .venv Python is missing (Codex on Windows). Notice only: never blocks, never runs uv sync.
 # Usage: powershell -NoProfile -File venv_notice.ps1 <session-start|pre-tool-use>
 # Output is ASCII JSON (Japanese text is written as \uXXXX), same as venv_notice.sh codex <event>.
+# Excluded from the no-CR test: .gitattributes specifies *.ps1 text eol=crlf.
 $EventName = $args[0]
 if ($args.Count -ne 1 -or ($EventName -ne 'session-start' -and $EventName -ne 'pre-tool-use')) {
     [Console]::Error.WriteLine('venv_notice.ps1: unsupported arguments: ' + ($args -join ' '))

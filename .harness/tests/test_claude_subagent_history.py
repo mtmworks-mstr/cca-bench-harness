@@ -14,7 +14,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / '.claude/hooks/subagent_history.py'
 SETTINGS = ROOT / '.claude/settings.json'
-RECORDS_PATH = '.repository-state/subagent-history/claude/records'
+RECORDS_PATH = '.harness/state/subagent-history/claude/records'
 
 
 def find_bash():
@@ -60,7 +60,7 @@ class ClaudeHistoryTests(unittest.TestCase):
             body = f.read_text(encoding='utf-8')
             self.assertNotIn('SECRET', body)
             self.assertNotIn('turn_id', json.loads(body))
-        self.assertFalse((self.root / '.repository-state/subagent-history/codex/records').exists())
+        self.assertFalse((self.root / '.harness/state/subagent-history/codex/records').exists())
         listing = json.loads(self.text(self.invoke('list', '--session-id', 's1', '--json')))['records']
         self.assertEqual(len(listing), 4)
         self.assertTrue(all(r['transcript_status'] == 'readable' for r in listing))

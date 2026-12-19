@@ -94,10 +94,10 @@ class IsolatedHookTestCase(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve()
-        self.memory = self.root / ".repository-state/memory"
+        self.memory = self.root / ".harness/state/memory"
         self.sessions = self.memory / "sessions"
         self.index = self.memory / "index.md"
-        self.state = self.root / ".repository-state/memory-context"
+        self.state = self.root / ".harness/state/memory/context"
         for name, value in (("ROOT", self.root), ("INDEX", self.index), ("STATE", self.state)):
             p = patch.object(m, name, value)
             p.start()
@@ -204,8 +204,8 @@ class SessionStartTests(IsolatedHookTestCase):
         out = self.call("SessionStart")
         context = self.assert_strict_inject_steps(out)
         self.assertNotIn("Skill付き題名", context)
-        self.assertIn("- delegate-implement（50件）: .repository-state/memory/index/delegate-implement.md", context)
-        self.assertIn("- yeet（50件）: .repository-state/memory/index/yeet.md", context)
+        self.assertIn("- delegate-implement（50件）: .harness/state/memory/index/delegate-implement.md", context)
+        self.assertIn("- yeet（50件）: .harness/state/memory/index/yeet.md", context)
         self.assertIn("作業で使う Skill のファイルを読んでください", context)
         self.assertEqual(context.count("](long-term/f"), 10)
         self.assertLessEqual(decoded_size(out), m.OUTPUT_LIMIT)
@@ -481,7 +481,7 @@ class StopTests(IsolatedHookTestCase):
 
         # State JSON contains only counter keys (never secret summary text), and memory files stay untouched.
         before_memory = sorted(str(p) for p in self.memory.rglob("*"))
-        self.assertEqual(list(self.memory.rglob("*.json")), [])
+        self.assertEqual([p for p in self.memory.rglob("*.json") if self.state not in p.parents], [])
         state_file = self.state / m.ENVIRONMENT / f"{m.state_key({'conversationId': 'reset-sid'})}-stop.json"
         saved = state_file.read_text(encoding="utf-8")
         self.assertEqual(set(json.loads(saved)), {"turns", "last_prompt_turn", "prompts", "summary_mtime"})
@@ -609,7 +609,7 @@ class ProcessTests(unittest.TestCase):
         hooks_dir.mkdir(parents=True)
         (repo / ".harness/scripts").mkdir(parents=True)
         (repo / ".agents/skills/repository-memory/references").mkdir(parents=True)
-        (repo / ".repository-state/memory/long-term/2026/12").mkdir(parents=True)
+        (repo / ".harness/state/memory/long-term/2026/12").mkdir(parents=True)
 
         shutil.copy2(ROOT / "pyproject.toml", repo / "pyproject.toml")
         shutil.copy2(ROOT / "uv.lock", repo / "uv.lock")
@@ -619,7 +619,7 @@ class ProcessTests(unittest.TestCase):
             ROOT / ".agents/skills/repository-memory/references/stop-nudge.json",
             repo / ".agents/skills/repository-memory/references/stop-nudge.json",
         )
-        (repo / ".repository-state/memory/long-term/2026/12/m-00000000-0000-4000-8000-000000000000.md").write_text(
+        (repo / ".harness/state/memory/long-term/2026/12/m-00000000-0000-4000-8000-000000000000.md").write_text(
             record("テスト用長期記録", skills="[delegate-implement]"),
             encoding="utf-8",
         )
@@ -713,7 +713,7 @@ class ProcessTests(unittest.TestCase):
             self.assertEqual(set(start_out["injectSteps"][0]), {"systemMessage"})
             self.assertEqual(set(start_out["injectSteps"][0]["systemMessage"]), {"systemMessage"})
             self.assertIn("テスト用長期記録", start_out["injectSteps"][0]["systemMessage"]["systemMessage"])
-            self.assertTrue((repo / ".repository-state/memory/index.md").is_file())
+            self.assertTrue((repo / ".harness/state/memory/index.md").is_file())
             self.assertFalse((agents_dir / "uv.cache").exists())
 
             # 2. Stop via hooks.json command (with work sign transcript -> immediate continue)

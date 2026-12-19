@@ -2,7 +2,7 @@
 
 Input: PreToolUse JSON on stdin. Output: exit 0 with a permissionDecision JSON, or nothing to allow.
 This supplements the role definitions; it is not a security boundary (see
-.repository-docs/examples/claude-settings.sample.md for the remaining paths).
+.agents-docs/examples/claude-settings.sample.md for the remaining paths).
 """
 
 from __future__ import annotations

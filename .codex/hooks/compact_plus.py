@@ -44,7 +44,7 @@ import tempfile
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
-STATE_ROOT = ROOT / ".repository-state" / "compact-plus"
+STATE_ROOT = ROOT / ".harness/state" / "compact-plus"
 SECTIONS = ("active_plan", "current_phase", "tasklist_summary", "session_decisions",
             "constraints_and_blockers", "worker_topology", "skills_invoked",
             "editing_files", "failed_attempts", "recovery_notes")

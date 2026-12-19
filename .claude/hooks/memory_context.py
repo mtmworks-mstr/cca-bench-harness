@@ -11,10 +11,10 @@ import tempfile
 
 ENVIRONMENT = 'claude'
 ROOT = Path(__file__).absolute().parents[2]
-INDEX = ROOT / '.repository-state/memory/index.md'
+INDEX = ROOT / '.harness/state/memory/index.md'
 # Shared generation logic lives in harness.py next to this hook (the script, not ROOT, so a test ROOT still works).
 HARNESS = Path(__file__).absolute().parents[2] / '.harness/scripts/harness.py'
-STATE = ROOT / '.repository-state/memory-context'
+STATE = ROOT / '.harness/state/memory/context'
 # Like STOP_TEXT, this only sends an instruction; it does not confirm that the text was displayed or acted on.
 NOTICE = '経験知の索引が100行以上です。今回の返信で、経験知の整理・最適化のため repository-memory Skill の改善ループを検討するよう、ユーザーに一度だけ提案してください。'
 # Default values; the source of truth is the settings file below (read on every Stop).
@@ -126,7 +126,7 @@ def _session_dirs():
     """Session folders newest name first: sessions/YYYY/MM/<name> plus the legacy sessions/<name>.
 
     Returns ([(name, path)], incomplete); the list may stop early once more than SCAN_LIMIT are known."""
-    base = ROOT / '.repository-state/memory/sessions'
+    base = ROOT / '.harness/state/memory/sessions'
     incomplete = False
 
     def children(path, pattern):
@@ -441,7 +441,7 @@ def start_context(event, session=None):
         note = STALE_NOTE if failure else ''
         if json_length(index) < budget:
             return pending + PREFIX + note + index
-        text = harness.memory_overflow_text(index, budget) if harness else '索引が長いため全文は載せません。作業で使う Skill のファイルを読んでください（.repository-state/memory/index/）。'
+        text = harness.memory_overflow_text(index, budget) if harness else '索引が長いため全文は載せません。作業で使う Skill のファイルを読んでください（.harness/state/memory/index/）。'
         return pending + PREFIX + note + text
     if status == 'skipped':
         return pending

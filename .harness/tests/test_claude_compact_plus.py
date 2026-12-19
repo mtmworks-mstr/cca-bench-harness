@@ -62,7 +62,7 @@ class ClaudeCompactPlusTests(unittest.TestCase):
         self.write_lines(self.message('first turn'))
         self.payload = {'session_id': 'session-1', 'transcript_path': str(self.transcript),
                         'cwd': str(self.root), 'hook_event_name': 'PreCompact', 'trigger': 'manual'}
-        self.threads = self.root / '.repository-state/compact-plus/claude/threads'
+        self.threads = self.root / '.harness/state/compact-plus/claude/threads'
         env = mock.patch.dict(os.environ)
         env.start()
         self.addCleanup(env.stop)
@@ -780,7 +780,7 @@ class ClaudeCompactPlusTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
                 self.assertEqual(result.stderr, b'')
                 self.assertEqual(json.loads(result.stdout), {})
-        self.assertFalse((nested / '.repository-state').exists())
+        self.assertFalse((nested / '.harness/state').exists())
 
     def test_configured_commands_ignore_cwd_in_foreign_git_repository(self):
         """cwd が別の git リポジトリへ移っても、起動したプロジェクトのフックを使う（2026-10-20 の停止の再発防止）。"""
@@ -808,7 +808,7 @@ class ClaudeCompactPlusTests(unittest.TestCase):
                                 capture_output=True, env=project, timeout=60)
         self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
         self.assertEqual(json.loads(result.stdout), {})
-        self.assertFalse((foreign / '.repository-state').exists())
+        self.assertFalse((foreign / '.harness/state').exists())
         # CLAUDE_PROJECT_DIR が無い環境では従来どおり cwd の git ルートを使う。
         fallback = subprocess.run([bash, '-c', command], cwd=self.root, input=payload,
                                   capture_output=True, env=base, timeout=60)

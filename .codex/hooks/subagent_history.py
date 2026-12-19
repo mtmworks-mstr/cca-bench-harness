@@ -14,7 +14,14 @@ import tempfile
 import uuid
 
 ROOT = Path(__file__).resolve().parents[2]
-RECORDS = ROOT / ".repository-state" / "subagent-history" / "codex" / "records"
+
+
+def _venv_python(root: Path, os_name: str) -> Path:
+    return root / (".venv/Scripts/python.exe" if os_name == "nt" else ".venv/bin/python")
+
+
+VENV_PYTHON = _venv_python(ROOT, os.name)
+RECORDS = ROOT / ".harness/state" / "subagent-history" / "codex" / "records"
 FIELDS = ("session_id", "turn_id", "agent_id", "agent_type", "agent_transcript_path")
 MAX_LINES = 200
 MAX_CHARS = 20000
@@ -213,12 +220,15 @@ def main() -> int:
             if not isinstance(session, str) or not session:
                 raise ValueError("session_id is missing")
             script = str(Path(__file__).resolve())
-            cli = f"{shlex.quote(str(ROOT / '.venv/bin/python'))} -X utf8 {shlex.quote(script)} list --session-id {shlex.quote(session)}"
-            win_session = "'" + session.replace("'", "''") + "'"
-            win_path = "'" + script.replace("'", "''") + "'"
-            win_python = "'" + str(ROOT / ".venv/Scripts/python.exe").replace("'", "''") + "'"
-            windows_cli = f"& {win_python} -X utf8 {win_path} list --session-id {win_session}"
-            emit({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": f"現在のsession_idは {session}。サブエージェントの完了報告に不明点・矛盾・根拠の不足があり、報告だけでは判断できない場合に、履歴一覧を確認してください。Windows PowerShell: {windows_cli}。POSIX shell: {cli}。必要な履歴は record_id を指定して show で開いてください。"}})
+            python = str(VENV_PYTHON)
+            if os.name == "nt":
+                win_session = "'" + session.replace("'", "''") + "'"
+                win_path = "'" + script.replace("'", "''") + "'"
+                win_python = "'" + python.replace("'", "''") + "'"
+                cli = f"Windows PowerShell: & {win_python} -X utf8 {win_path} list --session-id {win_session}"
+            else:
+                cli = f"POSIX shell: {shlex.quote(python)} -X utf8 {shlex.quote(script)} list --session-id {shlex.quote(session)}"
+            emit({"hookSpecificOutput": {"hookEventName": "UserPromptSubmit", "additionalContext": f"現在のsession_idは {session}。サブエージェントの完了報告に不明点・矛盾・根拠の不足があり、報告だけでは判断できない場合に、履歴一覧を確認してください。{cli}。必要な履歴は record_id を指定して show で開いてください。"}})
     except (OSError, ValueError, UnicodeError) as error:
         print(f"subagent history: {type(error).__name__}", file=sys.stderr)
         emit({"systemMessage": "サブエージェント履歴の記録または案内に失敗しました。記録なしの可能性があります。"})

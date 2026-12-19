@@ -54,7 +54,7 @@ def _git_root(cwd: Path) -> Path:
 
 
 def _state_base(root: Path) -> Path:
-    return root / ".repository-state" / "skills" / "agent-dispatch"
+    return root / ".harness/state" / "skills" / "agent-dispatch"
 
 
 def _ensure_inside(base: Path, path: Path) -> None:
@@ -68,7 +68,7 @@ def _ensure_git_ignored(root: Path, path: Path) -> None:
         return
     if result.returncode == 1:
         raise Refused(
-            "保存先が Git 管理外ではありません（.repository-state/skills/.gitignore を確認）。"
+            "保存先が Git 管理外ではありません（.harness/state/skills/.gitignore を確認）。"
         )
     raise Refused("保存先が Git 管理外か確認できません。")
 
@@ -80,7 +80,7 @@ def parent_lock_path(base: Path, parent_id: str) -> Path:
 
 def _ensure_lock_safe(root: Path, base: Path, lock_path: Path) -> None:
     """ロックを作る前に、保存基点とロックが Git ルートの状態フォルダ内かつ Git 管理外か確かめる。"""
-    expected = root.resolve() / ".repository-state" / "skills" / "agent-dispatch"
+    expected = root.resolve() / ".harness/state" / "skills" / "agent-dispatch"
     if base.resolve() != expected:
         raise Refused("保存基点が agent-dispatch の状態フォルダの外に解決されました。")
     _ensure_inside(base, lock_path)

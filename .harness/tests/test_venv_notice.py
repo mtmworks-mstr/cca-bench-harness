@@ -257,7 +257,8 @@ class PowerShellScriptTests(NoticeCase):
 
 class ScriptFileTests(unittest.TestCase):
     def test_scripts_have_no_carriage_return(self):
-        for name in ("venv_notice.sh", "venv_notice.ps1"):
+        # PowerShell scripts are excluded: .gitattributes specifies *.ps1 text eol=crlf.
+        for name in ("venv_notice.sh",):
             with self.subTest(name=name):
                 self.assertNotIn(b"\r", (SCRIPTS / name).read_bytes())
 

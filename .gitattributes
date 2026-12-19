@@ -1,0 +1,21 @@
+# harness:begin id=gitattributes sha=b868426034e2fcd8a08c631eabac04486c40fa30
+* text=auto eol=lf
+*.sh text eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.pdf binary
+*.zip binary
+*.gz binary
+*.exe binary
+*.dll binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+# harness:end id=gitattributes
+# 導入先の追加設定はこの下に記載します。

@@ -262,17 +262,45 @@ forbidden = ["forbidden"]
             root = Path(temporary)
             config_path = root / harness.CONFIG
             config_path.parent.mkdir(parents=True)
-            for value in ("./.repository-state/skills", "other/../.repository-state/skills"):
+            for value in ("./.harness/state/skills", "other/../.harness/state/skills"):
                 with self.subTest(value=value):
                     config_path.write_text(config_text(exclude_paths=f'["{value}"]'), encoding="utf-8")
                     search_config = harness.load_config(root)["search"]
-                    self.assertEqual([".repository-state/skills"], search_config["exclude_paths"])
-                    path = root / ".repository-state/skills/runtime.md"
+                    self.assertEqual([".harness/state/skills"], search_config["exclude_paths"])
+                    path = root / ".harness/state/skills/runtime.md"
                     path.parent.mkdir(parents=True, exist_ok=True)
                     path.write_text("needle-template\n", encoding="utf-8")
                     self.assertEqual(([], False), inspect_repo.search(root, search_config, "needle-template"))
                     with self.assertRaisesRegex(harness.HarnessError, "除外"):
-                        inspect_repo.show(root, search_config, ".repository-state/skills/runtime.md", 1)
+                        inspect_repo.show(root, search_config, ".harness/state/skills/runtime.md", 1)
+
+    def test_real_config_excludes_runtime_state_but_not_shared_memory(self) -> None:
+        """実リポジトリの harness.toml で、.harness/state/ の実行時領域は検索・表示から除かれ、共有記録は従来どおり対象になる。"""
+        runtime = (
+            ".harness/state/skills/agent-dispatch/agents.json.md",
+            ".harness/state/subagent-history/codex/records/r.md",
+            ".harness/state/compact-plus/codex/threads/k/summary.md",
+            ".harness/state/memory/context/codex/note.md",
+            ".harness/state/memory/index/delegate-implement.md",
+        )
+        shared = ".harness/state/memory/long-term/2026/12/m-fixture.md"
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config_path = root / harness.CONFIG
+            config_path.parent.mkdir(parents=True)
+            config_path.write_bytes((ROOT / harness.CONFIG).read_bytes())
+            for rel in (*runtime, shared):
+                path = root / rel
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("needle-state\n", encoding="utf-8")
+            search_config = harness.load_config(root)["search"]
+            for rel in runtime:
+                self.assertTrue(inspect_repo._excluded(Path(rel), search_config), rel)
+                with self.subTest(show=rel):
+                    with self.assertRaisesRegex(harness.HarnessError, "除外"):
+                        inspect_repo.show(root, search_config, rel, 1)
+            found, _ = inspect_repo.search(root, search_config, "needle-state")
+            self.assertEqual([shared], [hit.path for hit in found])
 
     def test_codex_agent_registration_and_invalid_toml(self) -> None:
         with tempfile.TemporaryDirectory() as temporary:
@@ -405,7 +433,7 @@ class MemoryFolderIsNotValidatedTests(unittest.TestCase):
             root = Path(temporary)
             (root / "AGENTS.md").write_text("# Instructions\n", encoding="utf-8")
             (root / ".repository-docs").mkdir()
-            memory = root / ".repository-state/memory"
+            memory = root / ".harness/state/memory"
             folder = "2026-11-21-s-00000000-0000-4000-8000-000000000001"
             files = {
                 # no state line, flat placement, id and file name differ, bad date, summary over 50 characters, broken link
@@ -541,21 +569,21 @@ class SearchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             for relative in (
-                ".repository-state/skills/runtime.md",
-                ".repository-state/subagent-history/session.md",
-                ".repository-state/memory/long-term/knowledge.md",
+                ".harness/state/skills/runtime.md",
+                ".harness/state/subagent-history/session.md",
+                ".harness/state/memory/long-term/knowledge.md",
             ):
                 path = root / relative
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("needle-template\n", encoding="utf-8")
-            config = {**self.CONFIG, "exclude_paths": [".repository-state/skills", ".repository-state/subagent-history"]}
+            config = {**self.CONFIG, "exclude_paths": [".harness/state/skills", ".harness/state/subagent-history"]}
             hits, limited = inspect_repo.search(root, config, "needle-template")
             self.assertFalse(limited)
-            self.assertEqual([inspect_repo.SearchHit(".repository-state/memory/long-term/knowledge.md", 1, 1)], hits)
-            for relative in (".repository-state/skills/runtime.md", ".repository-state/subagent-history/session.md"):
+            self.assertEqual([inspect_repo.SearchHit(".harness/state/memory/long-term/knowledge.md", 1, 1)], hits)
+            for relative in (".harness/state/skills/runtime.md", ".harness/state/subagent-history/session.md"):
                 with self.subTest(relative=relative), self.assertRaisesRegex(harness.HarnessError, "除外"):
                     inspect_repo.show(root, config, relative, 1)
-            self.assertIn("needle-template", inspect_repo.show(root, config, ".repository-state/memory/long-term/knowledge.md", 1))
+            self.assertIn("needle-template", inspect_repo.show(root, config, ".harness/state/memory/long-term/knowledge.md", 1))
 
 
     def test_cli_output_uses_terminal_encoding_safely(self) -> None:

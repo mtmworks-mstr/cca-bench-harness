@@ -21,9 +21,9 @@
 
 ### 目的と境界
 
-上流の [`compact-plus`](https://github.com/u-ichi/compact-plus) の圧縮前バックアップ、状態要約、圧縮後の復旧、使用率通知を、Codex 専用の Python 3.10 標準ライブラリ実装へ移す。実装は `.codex/hooks/compact_plus.py` のイベント別サブコマンドとし、[既存 Hook](../../.codex/hooks.json) の `SubagentStop` と `UserPromptSubmit` による [履歴案内](../operations/subagent-history.md) を維持する。`UserPromptSubmit` では独立したハンドラーを併用し、Codex が両方の出力を受け取る。既存 `subagent_history.py` を呼び直さない。起動は対象ルートの `.venv` 内の Python を直接使い、POSIX と Windows の双方で Git root を解決する。
+上流の [`compact-plus`](https://github.com/u-ichi/compact-plus) の圧縮前バックアップ、状態要約、圧縮後の復旧、使用率通知を、Codex 専用の Python 3.10 標準ライブラリ実装へ移す。実装は `.codex/hooks/compact_plus.py` のイベント別サブコマンドとし、[既存 Hook](../../../.codex/hooks.json) の `SubagentStop` と `UserPromptSubmit` による [履歴案内](subagent-history.md) を維持する。`UserPromptSubmit` では独立したハンドラーを併用し、Codex が両方の出力を受け取る。既存 `subagent_history.py` を呼び直さない。起動は対象ルートの `.venv` 内の Python を直接使い、POSIX と Windows の双方で Git root を解決する。
 
-この節の Hook と実装は Codex 専用で、Claude Code 版は後述の「Claude 版」で別に実装する（コードは共有しない）。手動 `/compact-plus` スキル、旧データ移行も対象外。入れ子の `compact-plus` checkout は参照のみとし、編集・追加 Git 登録しない。compact-plus 由来の実装を利用し、MIT License（Copyright 2026 Yuichi Uemura）の全文表示は [`.codex/hooks/compact_plus.py`](../../.codex/hooks/compact_plus.py) の冒頭コメントに保持する。要約指示と JSON スキーマも同スクリプトに内包する。実 LLM 接続や実配送のサービス検証は今回行わず、ローカルの fake CLI で確認する。
+この節の Hook と実装は Codex 専用で、Claude Code 版は後述の「Claude 版」で別に実装する（コードは共有しない）。手動 `/compact-plus` スキル、旧データ移行も対象外。入れ子の `compact-plus` checkout は参照のみとし、編集・追加 Git 登録しない。compact-plus 由来の実装を利用し、MIT License（Copyright 2026 Yuichi Uemura）の全文表示は [`.codex/hooks/compact_plus.py`](../../../.codex/hooks/compact_plus.py) の冒頭コメントに保持する。要約指示と JSON スキーマも同スクリプトに内包する。実 LLM 接続や実配送のサービス検証は今回行わず、ローカルの fake CLI で確認する。
 
 ### イベントと順序
 
@@ -40,10 +40,10 @@ Hook の入力は信頼できる識別材料が揃う場合だけ利用する。
 
 ### スレッド識別と保存形式
 
-Git 共有は `.repository-state/compact-plus/.gitignore` のみ。実行時データは `codex/threads/<thread-key>/` に置き、`.gitignore` と検索除外で共有しない。`thread-key` は `(session_id, 実 thread identity)` の安全な hash とする。実 identity は `agent_id`、transcript の `session_meta.id`、正規化した transcript 絶対パスの hash の順で採用する。入力と metadata が食い違う場合、またはどれも特定できない場合は省略する。親の `session_id` だけで子の状態を共有しない。
+Git 共有は `.harness/state/compact-plus/.gitignore` のみ。実行時データは `codex/threads/<thread-key>/` に置き、`.gitignore` と検索除外で共有しない。`thread-key` は `(session_id, 実 thread identity)` の安全な hash とする。実 identity は `agent_id`、transcript の `session_meta.id`、正規化した transcript 絶対パスの hash の順で採用する。入力と metadata が食い違う場合、またはどれも特定できない場合は省略する。親の `session_id` だけで子の状態を共有しない。
 
 ```text
-.repository-state/compact-plus/
+.harness/state/compact-plus/
   .gitignore
   codex/threads/<thread-key>/
     .lock
@@ -99,7 +99,7 @@ reminder は同一 transcript の末尾最大 512 KiB・500 行だけから最�
 
 ## Claude 版
 
-実装は `.claude/hooks/compact_plus.py`、登録は [`.claude/settings.json`](../../.claude/settings.json) の `hooks` である。Codex 版の仕様（上節）を Claude Code の入出力と transcript 形式に合わせた別実装で、標準ライブラリのみを使い、MIT License 表示を冒頭コメントに保持する。既存の [履歴 Hook](subagent-history.md)（`SubagentStop` と `UserPromptSubmit`）と権限設定は保持する。`.codex/` は変更しない。
+実装は `.claude/hooks/compact_plus.py`、登録は [`.claude/settings.json`](../../../.claude/settings.json) の `hooks` である。Codex 版の仕様（上節）を Claude Code の入出力と transcript 形式に合わせた別実装で、標準ライブラリのみを使い、MIT License 表示を冒頭コメントに保持する。既存の [履歴 Hook](subagent-history.md)（`SubagentStop` と `UserPromptSubmit`）と権限設定は保持する。`.codex/` は変更しない。
 
 ### 登録とイベント
 
@@ -114,7 +114,7 @@ reminder は同一 transcript の末尾最大 512 KiB・500 行だけから最�
 
 ### スレッド識別と保存先
 
-状態は `.repository-state/compact-plus/claude/threads/<thread-key>/` に置き、Codex の `codex/threads/` とは分ける（構成ファイルは Codex 版と同じ。ただし要約用の一時ディレクトリは OS の一時領域に作り、スレッド配下に `tmp/` は作らない）。`thread-key` は `(session_id, 実 identity)` の hash で、実 identity は `agent_id`（サブエージェントのとき）、なければ正規化した `transcript_path` の hash とする。Codex の `session_meta.id` は使わない。`agent_id` が `agent-<id>.jsonl` 形式の transcript 名と食い違う場合は省略する。共有しない設定は `.repository-state/compact-plus/.gitignore` と検索除外（[構造検査設定](../../.harness/config/harness.toml) の `exclude_paths`）で既存のまま有効で、`.gitignore` に `.claude/hooks/compact_plus.py` の例外を加えた。
+状態は `.harness/state/compact-plus/claude/threads/<thread-key>/` に置き、Codex の `codex/threads/` とは分ける（構成ファイルは Codex 版と同じ。ただし要約用の一時ディレクトリは OS の一時領域に作り、スレッド配下に `tmp/` は作らない）。`thread-key` は `(session_id, 実 identity)` の hash で、実 identity は `agent_id`（サブエージェントのとき）、なければ正規化した `transcript_path` の hash とする。Codex の `session_meta.id` は使わない。`agent_id` が `agent-<id>.jsonl` 形式の transcript 名と食い違う場合は省略する。共有しない設定は `.harness/state/compact-plus/.gitignore` と検索除外（[構造検査設定](../../config/harness.toml) の `exclude_paths`）で既存のまま有効で、`.gitignore` に `.claude/hooks/compact_plus.py` の例外を加えた。
 
 ### transcript の扱い
 

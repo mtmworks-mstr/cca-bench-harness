@@ -73,12 +73,12 @@
 - 修正依頼：報告の項目が欠けている、または必須の形式（外部情報で本文の引用がある、要約由来でない、など）を満たさない場合は、未達とし、未達の条件に絞って修正を依頼する。項目はあるが内容が不足・矛盾している場合は、上の照会にする。両方に当たる場合は未達（修正依頼）を優先する。宛先は同じ子とし、再開できなければ照会と同じく、同じ役割の新しい担当者へ5項目を作り直して渡す。再報告は十分な報告の基準で判定する。回数は定めず、照会に数えない。報告が「委譲元で照合せよ」と書いているときも、引用がないため十分な報告に当たらず、未達として修正を依頼する。子が「その条件は達成できない」（本文を取得できない、など）と報告した条件には、修正依頼を繰り返さず、`未確認` とする。
 - 修正後の再報告がなお不十分なときは、項目の欠落・形式違反なら修正依頼とし、内容の不足・矛盾なら照会とする。照会は、まだ使っていない場合だけ行い、使っていれば `未確認` とする。
 - 裏取りに数えない確認：次の確認は各正本が独立に定めており、十分な報告を採用した後も省かない。3 の再実行と 7 は、各正本が定める条件のときだけ行う。
-  1. レビュー後の鮮度確認（[delegate-review](../.agents/skills/delegate-review/SKILL.md#委譲元エージェントによる呼び出しと評価)）。
-  2. `review` の最終内容と保存内容の差分確認（[delegate-verify](../.agents/skills/delegate-verify/SKILL.md#呼び出しに関する例外)）。
-  3. 独立 review・verify の起動と結果の照合。verify による成功済み確認の再実行を含む（[AGENTS.md](../AGENTS.md)、delegate-review・delegate-verify の同じ節）。
-  4. 記憶の保存の観測可能な根拠との照合（[repository-memory](../.agents/skills/repository-memory/SKILL.md#作業区切りの中期記録)）。
-  5. ユーザー指摘への再評価（[AGENTS.md](../AGENTS.md#指示作業範囲判断基準の規定)）。
-  6. ユーザーが明示した直接確認（[AGENTS.md](../AGENTS.md)）。
+  1. レビュー後の鮮度確認（[delegate-review](../../.agents/skills/delegate-review/SKILL.md#委譲元エージェントによる呼び出しと評価)）。
+  2. `review` の最終内容と保存内容の差分確認（[delegate-verify](../../.agents/skills/delegate-verify/SKILL.md#呼び出しに関する例外)）。
+  3. 独立 review・verify の起動と結果の照合。verify による成功済み確認の再実行を含む（[AGENTS.md](../../AGENTS.md)、delegate-review・delegate-verify の同じ節）。
+  4. 記憶の保存の観測可能な根拠との照合（[repository-memory](../../.agents/skills/repository-memory/SKILL.md#作業区切りの中期記録)）。
+  5. ユーザー指摘への再評価（[AGENTS.md](../../AGENTS.md#指示作業範囲判断基準の規定)）。
+  6. ユーザーが明示した直接確認（[AGENTS.md](../../AGENTS.md)）。
   7. 報告だけで判断できないときの限定的な履歴参照（[サブエージェント履歴](operations/subagent-history.md)）。
 
 ## 親が直接答える場合

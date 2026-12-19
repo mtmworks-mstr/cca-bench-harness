@@ -15,7 +15,7 @@
 
 ## Codex 用コマンド
 
-`.codex/hooks.json` の `SubagentStop` が親セッション、ターン、エージェント ID と履歴ファイルのパスを `.repository-state/subagent-history/codex/records/` に記録します。実装は `.codex/hooks/subagent_history.py` です。`UserPromptSubmit` の案内には PowerShell 版と POSIX 版の参照コマンドが含まれます。
+`.codex/hooks.json` の `SubagentStop` が親セッション、ターン、エージェント ID と履歴ファイルのパスを `.harness/state/subagent-history/codex/records/` に記録します。実装は `.codex/hooks/subagent_history.py` です。`UserPromptSubmit` の案内には 実行 OS に応じた参照コマンド（Windows は PowerShell 版、POSIX は POSIX shell 版）が含まれます。
 
 ```text
 ./.venv/Scripts/python.exe -X utf8 .codex/hooks/subagent_history.py list --session-id '案内されたID'
@@ -24,11 +24,11 @@
 ./.venv/Scripts/python.exe -X utf8 .codex/hooks/subagent_history.py show --record-id '一覧のrecord_id' --start 1 --lines 50
 ```
 
-初回と新しい会話では実行環境の hooks UI で `.codex/hooks.json` のコマンドを確認し、必要な trust 操作を行います。設定変更は実行中の会話に反映されない場合があるため、新しい会話とユーザーターンで確認します。Linux・Codex CLI 0.153.4 では、`UserPromptSubmit` の案内には参照 CLI と現在のセッション ID が含まれ、子の終了時に `SubagentStop` の記録が1件でき、履歴の状態は `readable` になります。`list --json` と `show --tail` で参照できます。指定4役割のモデルの利用可否は [README の導入手順](../../README.md) に従い導入先で確認します。
+初回と新しい会話では実行環境の hooks UI で `.codex/hooks.json` のコマンドを確認し、必要な trust 操作を行います。設定変更は実行中の会話に反映されない場合があるため、新しい会話とユーザーターンで確認します。Linux・Codex CLI 0.153.4 では、`UserPromptSubmit` の案内には参照 CLI と現在のセッション ID が含まれ、子の終了時に `SubagentStop` の記録が1件でき、履歴の状態は `readable` になります。`list --json` と `show --tail` で参照できます。指定4役割のモデルの利用可否は [README の導入手順](../../../README.md) に従い導入先で確認します。
 
 ## Claude 用コマンド
 
-`.claude/settings.json` の `SubagentStop`（matcher `*`）が、親セッション、エージェント ID、`agent_type`、履歴ファイルのパスを `.repository-state/subagent-history/claude/records/` に記録します。実装は `.claude/hooks/subagent_history.py` で、Codex 版とコードは共有しません。`UserPromptSubmit` は現在の `session_id` と POSIX 版の `list` コマンドを案内します。
+`.claude/settings.json` の `SubagentStop`（matcher `*`）が、親セッション、エージェント ID、`agent_type`、履歴ファイルのパスを `.harness/state/subagent-history/claude/records/` に記録します。実装は `.claude/hooks/subagent_history.py` で、Codex 版とコードは共有しません。`UserPromptSubmit` は現在の `session_id` と POSIX 版の `list` コマンドを案内します。
 
 - 各 Hook の `command` は `"shell": "bash"` を明示します。Windows では Git for Windows（Git Bash）が前提で、`commandWindows` に当たる分岐はありません。
 - Claude の入力に `turn_id` がないため、記録しません。内部エージェントを含め `SubagentStop` が届いたものはすべて記録し、`agent_type` が無い・空・文字列でない場合は未設定として扱います。

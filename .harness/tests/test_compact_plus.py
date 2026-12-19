@@ -51,7 +51,7 @@ class CompactPlusTests(unittest.TestCase):
         self.transcript = self.temp_root / 'rollout.jsonl'
         self.write_lines(self.meta('thread-1'), self.message('first turn'))
         self.payload = {'session_id': 'thread-1', 'transcript_path': str(self.transcript)}
-        self.threads = self.root / '.repository-state/compact-plus/codex/threads'
+        self.threads = self.root / '.harness/state/compact-plus/codex/threads'
 
     @staticmethod
     def meta(identity):

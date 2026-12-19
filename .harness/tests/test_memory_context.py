@@ -44,7 +44,7 @@ class MemoryContextTests(unittest.TestCase):
         return out.getvalue()
 
     def put_pending(self, names, ids):
-        base = self.root / '.repository-state/memory/sessions/2026/11'
+        base = self.root / '.harness/state/memory/sessions/2026/11'
         for name, extra in zip(names, ids):
             (base / name).mkdir(parents=True)
             (base / name / 'summary.md').write_text('- 記録状態：作業中\n' + extra, encoding='utf-8')
@@ -70,7 +70,7 @@ class MemoryContextTests(unittest.TestCase):
     def test_own_and_other_records_are_separated_by_exact_session_id(self):
         names = [f"2026-11-2{i}-s-00000000-0000-4000-8000-00000000000{i}" for i in (1, 2, 3)]
         self.put_pending(names, ('- 実際のセッションID：mine\n', '- 実際のセッションID：mine-2\n', ''))
-        base = self.root / '.repository-state/memory/sessions/2026/11'
+        base = self.root / '.harness/state/memory/sessions/2026/11'
         done = base / '2026-11-29-s-00000000-0000-4000-8000-000000000009'
         done.mkdir()
         (done / 'summary.md').write_text('- 記録状態：今回分の整理済み\n- 実際のセッションID：mine\n', encoding='utf-8')
@@ -175,8 +175,8 @@ class MemoryContextTests(unittest.TestCase):
             for name in ('pyproject.toml', 'uv.lock'):
                 shutil.copy2(ROOT / name, root / name)
             (root / '.harness').mkdir()
-            (root / '.repository-state/memory/sessions').mkdir(parents=True)
-            (root / '.repository-state/memory/index.md').write_text('fixture entry', encoding='utf-8')
+            (root / '.harness/state/memory/sessions').mkdir(parents=True)
+            (root / '.harness/state/memory/index.md').write_text('fixture entry', encoding='utf-8')
             subprocess.run(['git', 'init', '-q', str(root)], check=True)
             foreign = temp_root / 'foreign'
             foreign.mkdir()
@@ -396,8 +396,8 @@ class MemoryHookGenerationTests(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
-        self.memory = self.root / '.repository-state/memory'
-        self.state = self.root / '.repository-state/memory-context'
+        self.memory = self.root / '.harness/state/memory'
+        self.state = self.root / '.harness/state/memory/context'
         for module in MODULES.values():
             for name, value in (('ROOT', self.root), ('INDEX', self.memory / 'index.md'), ('STATE', self.state)):
                 p = patch.object(module, name, value)
@@ -499,8 +499,8 @@ class MemoryHookGenerationTests(unittest.TestCase):
         for env in MODULES:
             context = self.context('SessionStart', env)
             self.assertNotIn('Skill付き題名', context)
-            self.assertIn('- delegate-implement（50件）: .repository-state/memory/index/delegate-implement.md', context)
-            self.assertIn('- yeet（50件）: .repository-state/memory/index/yeet.md', context)
+            self.assertIn('- delegate-implement（50件）: .harness/state/memory/index/delegate-implement.md', context)
+            self.assertIn('- yeet（50件）: .harness/state/memory/index/yeet.md', context)
             self.assertIn('作業で使う Skill のファイルを読んでください', context)
             self.assertEqual(12, context.count('](long-term/f'))
             self.assertLess(wire_size('SessionStart', context), 10000)
@@ -569,18 +569,18 @@ class MemoryHookGenerationTests(unittest.TestCase):
                 (repo / '.harness/scripts').mkdir(parents=True)
                 shutil.copy2(SCRIPTS[env_name], repo / ('.' + env_name) / 'hooks/memory_context.py')
                 shutil.copy2(ROOT / '.harness/scripts/harness.py', repo / '.harness/scripts/harness.py')
-                record_path = repo / '.repository-state/memory/long-term/a.md'
+                record_path = repo / '.harness/state/memory/long-term/a.md'
                 record_path.parent.mkdir(parents=True)
                 record_path.write_text(record('配送の確認'), encoding='utf-8')
                 for event in ('SessionStart', 'SubagentStart'):
                     for name in ('index.md', 'MEMORY.md', '.build-state.json'):
-                        (repo / '.repository-state/memory' / name).unlink(missing_ok=True)
+                        (repo / '.harness/state/memory' / name).unlink(missing_ok=True)
                     payload = json.dumps({'hook_event_name': event, 'session_id': 'd', 'source': 'startup'}).encode()
                     result = subprocess.run([sys.executable, '-X', 'utf8', str(repo / ('.' + env_name) / 'hooks/memory_context.py')], input=payload, capture_output=True, cwd=temp, timeout=60)
                     self.assertEqual(result.returncode, 0, result.stderr.decode(errors='replace'))
                     context = json.loads(result.stdout.decode('utf-8'))['hookSpecificOutput']['additionalContext']
                     self.assertIn('[配送の確認](long-term/a.md)', context, (env_name, event))
-                    self.assertTrue((repo / '.repository-state/memory/index.md').is_file())
+                    self.assertTrue((repo / '.harness/state/memory/index.md').is_file())
 
 
 if __name__ == '__main__': unittest.main()
