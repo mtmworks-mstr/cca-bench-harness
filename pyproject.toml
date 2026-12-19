@@ -1,7 +1,7 @@
 [project]
 name = "cca-bench-harness"
-# SemVer 0.4.0 (Git tag: v0.4.0) in PEP 440 normalized form
-version = "0.4.0"
+# SemVer 0.5.0 (Git tag: v0.5.0) in PEP 440 normalized form
+version = "0.5.0"
 description = "Shared harness for comparing Claude Code, Codex, and Antigravity under the same repository workflow settings"
 readme = "README.md"
 requires-python = ">=3.10"
