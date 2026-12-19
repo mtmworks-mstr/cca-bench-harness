@@ -28,6 +28,8 @@ from typing import Any, TextIO
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = Path(".harness/config/harness.toml")
 LOCAL_CONFIG = Path(".harness/config/harness.local.toml")
+CLEANUP_CONFIG = Path(".harness/config/cleanup.toml")
+CLEANUP_LOCAL_CONFIG = Path(".harness/config/cleanup.local.toml")
 CONCAT_CONFIG_KEYS = {
     "search.exclude_dirs", "search.exclude_paths", "structure.markdown_dirs",
     "structure.required_files", "structure.skills", "structure.support_skills",
@@ -40,6 +42,15 @@ PROTECTED_CONFIG_KEYS = {
     "structure.antigravity.read_only_roles",
     "structure.shared_content.forbidden",
 }
+# cleanup.toml の [cleanup]（ログの保持期間つき削除）。cleanup.local.toml で変えられるのは保持の値だけ（K19）。
+CLEANUP_MAX_TIME_BUDGET = 8  # SessionStart Hook の timeout（10 秒）より短くする
+CLEANUP_KEYS = {"enabled", "default_days", "interval_hours", "time_budget_seconds", "targets"}
+CLEANUP_LOCAL_KEYS = {"enabled", "default_days", "interval_hours", "time_budget_seconds"}
+CLEANUP_TARGET_KEYS = {
+    "path", "pattern", "days", "enabled", "exclude", "keep_latest", "time_basis",
+    "group_regex", "unit_lock", "orphan_unless_exists", "prune_empty_parents",
+}
+CLEANUP_LOCAL_TARGET_KEYS = {"days", "enabled", "keep_latest"}
 CODEX_CONFIG = Path(".codex/config.toml")
 LINK = re.compile(r"\[[^\]]*\]\(([^)]+)\)")
 HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+(.*?)\s*$")
@@ -136,12 +147,114 @@ def _load_environment_config(root: Path, structure: dict[str, Any]) -> None:
         _strings(shared.get("forbidden"), "structure.shared_content.forbidden")
 
 
+def _bool(value: Any, label: str) -> bool:
+    if type(value) is not bool:
+        raise HarnessError(f"{label} は true か false にしてください")
+    return value
+
+
+def _relative_pattern(value: Any, label: str) -> str:
+    """A non-empty relative path or pattern that never leaves its base through '..'."""
+    if not isinstance(value, str) or not value.strip():
+        raise HarnessError(f"{label} は空でない文字列にしてください")
+    if Path(value).is_absolute() or PurePath(value).anchor or value.startswith(("/", "\\")):
+        raise HarnessError(f"{label} は相対パスにしてください: {value!r}")
+    if ".." in value.replace("\\", "/").split("/"):
+        raise HarnessError(f"{label} に '..' は使えません: {value!r}")
+    return value
+
+
+def _merge_cleanup_local(base: dict[str, Any], local: dict[str, Any]) -> None:
+    """Apply cleanup.local.toml to [cleanup]: only retention values may change (K19)."""
+    for key, value in local.items():
+        name = f"cleanup.{key}"
+        if key in CLEANUP_LOCAL_KEYS:
+            base[key] = value
+        elif key == "targets":
+            targets = base.get("targets")
+            if not isinstance(value, dict) or not isinstance(targets, dict):
+                raise HarnessError(f"{name} は配備元に定義された対象のテーブルにしてください")
+            for target_name, overrides in value.items():
+                target = targets.get(target_name)
+                label = f"{name}.{target_name}"
+                if not isinstance(target, dict):
+                    raise HarnessError(f"{label} は新しい対象を追加できません（配備元の対象だけ変更できます）")
+                if not isinstance(overrides, dict):
+                    raise HarnessError(f"{label} は TOML テーブルにしてください")
+                for option, option_value in overrides.items():
+                    if option not in CLEANUP_LOCAL_TARGET_KEYS:
+                        raise HarnessError(f"{label}.{option} はローカル設定で変更できません")
+                    target[option] = option_value
+        else:
+            raise HarnessError(f"{name} はローカル設定で変更できません")
+
+
+def _load_cleanup_config(cleanup: Any) -> None:
+    """Validate the optional [cleanup] section (log retention)."""
+    cleanup = _table(cleanup, "[cleanup]")
+    unknown = sorted(set(cleanup) - CLEANUP_KEYS)
+    if unknown:
+        raise HarnessError(f"cleanup に未知のキーがあります: {', '.join(unknown)}")
+    _bool(cleanup.get("enabled"), "cleanup.enabled")
+    for key in ("default_days", "interval_hours", "time_budget_seconds"):
+        _positive_int(cleanup.get(key), f"cleanup.{key}")
+    if cleanup["time_budget_seconds"] > CLEANUP_MAX_TIME_BUDGET:
+        raise HarnessError(
+            f"cleanup.time_budget_seconds は {CLEANUP_MAX_TIME_BUDGET} 以下で指定してください（Hook の timeout 10 秒より短くします）"
+        )
+    targets = _table(cleanup.get("targets"), "[cleanup.targets]")
+    if not targets:
+        raise HarnessError("[cleanup.targets.<名前>] を1つ以上設定してください")
+    for name, item in targets.items():
+        label = f"cleanup.targets.{name}"
+        if not SKILL_NAME.fullmatch(name):
+            raise HarnessError(f"{label} の対象名は小文字・数字・ハイフンで指定してください")
+        target = _table(item, f"[{label}]")
+        unknown = sorted(set(target) - CLEANUP_TARGET_KEYS)
+        if unknown:
+            raise HarnessError(f"{label} に未知のキーがあります: {', '.join(unknown)}")
+        for key in ("path", "pattern"):
+            if key not in target:
+                raise HarnessError(f"{label}.{key} は必須です")
+            _relative_pattern(target[key], f"{label}.{key}")
+        if "days" in target:
+            _positive_int(target["days"], f"{label}.days")
+        if "enabled" in target:
+            _bool(target["enabled"], f"{label}.enabled")
+        if "keep_latest" in target:
+            _positive_int(target["keep_latest"], f"{label}.keep_latest")
+        if "prune_empty_parents" in target:
+            _positive_int(target["prune_empty_parents"], f"{label}.prune_empty_parents")
+        if "exclude" in target:
+            _strings(target["exclude"], f"{label}.exclude")
+        if "time_basis" in target and target["time_basis"] != "self":
+            raise HarnessError(f'{label}.time_basis は "self" だけ指定できます')
+        if "group_regex" in target:
+            pattern = target["group_regex"]
+            if not isinstance(pattern, str) or not pattern:
+                raise HarnessError(f"{label}.group_regex は空でない文字列にしてください")
+            try:
+                compiled = re.compile(pattern)
+            except re.error as exc:
+                raise HarnessError(f"{label}.group_regex を正規表現として読めません: {exc}") from exc
+            if compiled.groups < 1:
+                raise HarnessError(f"{label}.group_regex にはキーを取る括弧のグループが1つ以上必要です")
+        if "unit_lock" in target:
+            _relative_pattern(target["unit_lock"], f"{label}.unit_lock")
+        if "orphan_unless_exists" in target:
+            orphan = _relative_pattern(target["orphan_unless_exists"], f"{label}.orphan_unless_exists")
+            if "{stem}" not in orphan:
+                raise HarnessError(f"{label}.orphan_unless_exists には {{stem}} を含めてください")
+
+
 def _merge_local_config(base: dict[str, Any], local: dict[str, Any], prefix: str = "") -> None:
     for key, value in local.items():
         name = f"{prefix}.{key}" if prefix else key
         if name in PROTECTED_CONFIG_KEYS:
             raise HarnessError(f"{name} はローカル設定で変更できません")
-        if name == "structure.environments":
+        if name == "cleanup":
+            raise HarnessError(f"[cleanup] は harness.local.toml に書けません。{CLEANUP_LOCAL_CONFIG.as_posix()} に書いてください")
+        elif name == "structure.environments":
             original = base.get(key)
             if (not isinstance(original, list) or not isinstance(value, list) or not value
                     or not all(isinstance(item, str) and item in original for item in value)):
@@ -247,6 +360,41 @@ def load_config(root: Path = ROOT) -> dict[str, Any]:
         seen.add(name)
         _strings(command.get("argv"), f"checks.commands.{name}.argv")
     return config
+
+
+def load_cleanup_config(root: Path = ROOT) -> dict[str, Any]:
+    """Read cleanup.toml (+ optional cleanup.local.toml), validate it and return its [cleanup] table."""
+    path = root / CLEANUP_CONFIG
+    try:
+        with path.open("rb") as stream:
+            data = tomllib.load(stream)
+    except FileNotFoundError as exc:
+        raise HarnessError(f"設定ファイルがありません: {path}") from exc
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise HarnessError(f"TOML の構文を修正してください: {path}: {exc}") from exc
+    unknown = sorted(set(data) - {"cleanup"})
+    if unknown:
+        raise HarnessError(f"{CLEANUP_CONFIG.name} に [cleanup] 以外のテーブルは置けません: {', '.join(unknown)}")
+    if "cleanup" not in data:
+        raise HarnessError(f"{CLEANUP_CONFIG.name} に [cleanup] がありません")
+    cleanup = _table(data["cleanup"], "[cleanup]")
+
+    local_path = root / CLEANUP_LOCAL_CONFIG
+    try:
+        with local_path.open("rb") as stream:
+            local = tomllib.load(stream)
+    except FileNotFoundError:
+        pass
+    except (OSError, tomllib.TOMLDecodeError) as exc:
+        raise HarnessError(f"ローカル設定を読めません: {local_path}: {exc}") from exc
+    else:
+        unknown = sorted(set(local) - {"cleanup"})
+        if unknown:
+            raise HarnessError(f"{CLEANUP_LOCAL_CONFIG.name} に [cleanup] 以外のテーブルは置けません: {', '.join(unknown)}")
+        if "cleanup" in local:
+            _merge_cleanup_local(cleanup, _table(local["cleanup"], "[cleanup]"))
+    _load_cleanup_config(cleanup)
+    return cleanup
 
 
 def _environment_required_files(structure: dict[str, Any], env: str) -> list[str]:
@@ -1594,6 +1742,7 @@ def main() -> int:
         return _memory_build_command(30.0, args.force)
     try:
         config = load_config(ROOT)
+        load_cleanup_config(ROOT)
         problems = validate_structure(ROOT, config, None if args.env == "all" else [args.env])
     except HarnessError as exc:
         _print_safe(f"設定エラー: {exc}", file=sys.stderr)

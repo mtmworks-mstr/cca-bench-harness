@@ -8,8 +8,23 @@ import subprocess
 import sys
 from pathlib import Path
 
+try:
+    from .common import EXE_NAMES
+except ImportError:
+    _scripts_dir = str(Path(__file__).resolve().parents[1])
+    _added_path = _scripts_dir not in sys.path
+    if _added_path:
+        sys.path.insert(0, _scripts_dir)
+    try:
+        from dispatch_core.common import EXE_NAMES
+    finally:
+        if _added_path and _scripts_dir in sys.path:
+            sys.path.remove(_scripts_dir)
 
-_EXTENSIONS = {"codex": "openai.chatgpt", "claude": "anthropic.claude-code"}
+
+SUPPORTED_TARGETS = ('codex', 'claude', 'antigravity')
+_EXTENSIONS = {'codex': 'openai.chatgpt', 'claude': 'anthropic.claude-code'}
+_NPM_PACKAGES = {'codex': '@openai/codex', 'claude': '@anthropic-ai/claude-code'}
 _IDE_DIRS = (".vscode", ".vscode-insiders", ".vscode-server", ".vscode-server-insiders", ".cursor", ".cursor-server", ".windsurf", ".antigravity")
 _VERSION = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$")
 
@@ -144,8 +159,9 @@ def _walk_executables(directory: Path, name: str, errors: list[str]):
 
 
 def discover(target: str, root: Path) -> tuple[list[dict], list[str]]:
-    if target not in _EXTENSIONS:
+    if target not in SUPPORTED_TARGETS:
         raise ValueError('unknown target')
+    exe_name = EXE_NAMES[target]
     errors: list[str] = []
     raw: list[tuple[Path, str, tuple[str, str] | None]] = []
     groups: dict[tuple[str, str], list[dict]] = {}
@@ -177,13 +193,15 @@ def discover(target: str, root: Path) -> tuple[list[dict], list[str]]:
     envname = 'AGENT_DISPATCH_' + target.upper()
     if os.environ.get(envname):
         add(os.environ[envname], envname)
-    names = [target + '.exe', target + '.cmd', target + '.bat', target] if os.name == 'nt' else [target]
+    if target == 'antigravity' and os.environ.get('ANTIGRAVITY_AGENTAPI_EXE'):
+        add(os.environ['ANTIGRAVITY_AGENTAPI_EXE'], 'ANTIGRAVITY_AGENTAPI_EXE')
+    names = [exe_name + '.exe', exe_name + '.cmd', exe_name + '.bat', exe_name] if os.name == 'nt' else [exe_name]
     def path_entry(value: str) -> str:
         value = value.strip()
         return value[1:-1] if len(value) >= 2 and value[0] == value[-1] == '"' else value
 
     dirs = [(Path(p), 'PATH') for item in os.environ.get('PATH', '').split(os.pathsep) if (p := path_entry(item))]
-    dirs += [(home / p, 'standard') for p in ('.local/bin', '.npm-global/bin', '.cargo/bin')]
+    dirs += [(home / p, 'standard') for p in ('.local/bin', '.npm-global/bin', '.cargo/bin', '.gemini/bin')]
     if os.name == 'nt':
         for key, suffix in (('APPDATA', 'npm'), ('LOCALAPPDATA', 'Microsoft/WinGet/Links')):
             if os.environ.get(key):
@@ -196,79 +214,82 @@ def discover(target: str, root: Path) -> tuple[list[dict], list[str]]:
     for folder, source in dirs:
         for name in names:
             add(folder / name, source)
-    package = '@openai/codex' if target == 'codex' else '@anthropic-ai/claude-code'
-    npm_roots = set()
-    for folder, _source in dirs:
-        for base in (folder / 'node_modules', folder.parent / 'lib/node_modules'):
-            package_dir = base / package
-            if str(package_dir) in npm_roots or '\0' in str(package_dir):
-                continue
-            npm_roots.add(str(package_dir))
-            try:
-                if package_dir.is_dir() and not _link(package_dir):
-                    for exe in _walk_executables(package_dir, target, errors):
-                        add(exe, 'npm:' + str(package_dir))
-            except (OSError, ValueError, RuntimeError) as error:
-                errors.append(f'npm {package_dir}: {error}')
+    package = _NPM_PACKAGES.get(target)
+    if package:
+        npm_roots = set()
+        for folder, _source in dirs:
+            for base in (folder / 'node_modules', folder.parent / 'lib/node_modules'):
+                package_dir = base / package
+                if str(package_dir) in npm_roots or '\0' in str(package_dir):
+                    continue
+                npm_roots.add(str(package_dir))
+                try:
+                    if package_dir.is_dir() and not _link(package_dir):
+                        for exe in _walk_executables(package_dir, exe_name, errors):
+                            add(exe, 'npm:' + str(package_dir))
+                except (OSError, ValueError, RuntimeError) as error:
+                    errors.append(f'npm {package_dir}: {error}')
 
-    roots = [(home / p / 'extensions', p) for p in _IDE_DIRS]
-    if os.environ.get('VSCODE_EXTENSIONS'):
-        roots.append((Path(os.environ['VSCODE_EXTENSIONS']), 'VSCODE_EXTENSIONS'))
-    seen_roots = set()
-    for extroot, label in roots:
-        if not extroot.is_absolute():
-            errors.append(f'{label}: absolute path required')
-            continue
-        try:
-            if _link(extroot):
-                errors.append(f'extensions {extroot}: link is not traversed')
+    extension_id = _EXTENSIONS.get(target)
+    if extension_id:
+        roots = [(home / p / 'extensions', p) for p in _IDE_DIRS]
+        if os.environ.get('VSCODE_EXTENSIONS'):
+            roots.append((Path(os.environ['VSCODE_EXTENSIONS']), 'VSCODE_EXTENSIONS'))
+        seen_roots = set()
+        for extroot, label in roots:
+            if not extroot.is_absolute():
+                errors.append(f'{label}: absolute path required')
                 continue
-        except FileNotFoundError:
-            continue
-        except (OSError, ValueError, RuntimeError) as error:
-            errors.append(f'extensions {extroot}: {error}')
-            continue
-        try:
-            key = os.path.normcase(str(extroot.resolve()))
-        except (OSError, ValueError, RuntimeError) as error:
-            errors.append(f'extensions {extroot}: {error}')
-            continue
-        if key in seen_roots:
-            continue
-        seen_roots.add(key)
-        try:
-            children = list(extroot.iterdir())
-        except FileNotFoundError:
-            continue
-        except OSError as error:
-            errors.append(f'extensions {extroot}: {error}')
-            continue
-        group = (key, _EXTENSIONS[target])
-        for child in children:
             try:
-                if _link(child) or not child.is_dir():
+                if _link(extroot):
+                    errors.append(f'extensions {extroot}: link is not traversed')
                     continue
-                manifest_path = child / 'package.json'
-                if _link(manifest_path):
-                    errors.append(f'manifest {child}: link is not traversed')
-                    continue
-                manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
-                identity = f"{manifest['publisher']}.{manifest['name']}".lower()
-                version = manifest['version']
-                if identity != group[1]:
-                    continue
-                if not isinstance(version, str):
-                    version = '<invalid:' + json.dumps(version, sort_keys=True) + '>'
-                if _semver(version) is None:
-                    errors.append(f'manifest {child}: invalid version')
-                info = {'ide': label, 'root': str(extroot.resolve()), 'id': identity, 'version': version, 'extension_path': str(child.resolve())}
-                groups.setdefault(group, []).append(info)
-                for exe in _walk_executables(child, target, errors):
-                    add(exe, 'extension:' + label, group)
             except FileNotFoundError:
                 continue
-            except (OSError, ValueError, TypeError, KeyError, RuntimeError) as error:
-                errors.append(f'manifest {child}: {error}')
+            except (OSError, ValueError, RuntimeError) as error:
+                errors.append(f'extensions {extroot}: {error}')
+                continue
+            try:
+                key = os.path.normcase(str(extroot.resolve()))
+            except (OSError, ValueError, RuntimeError) as error:
+                errors.append(f'extensions {extroot}: {error}')
+                continue
+            if key in seen_roots:
+                continue
+            seen_roots.add(key)
+            try:
+                children = list(extroot.iterdir())
+            except FileNotFoundError:
+                continue
+            except OSError as error:
+                errors.append(f'extensions {extroot}: {error}')
+                continue
+            group = (key, extension_id)
+            for child in children:
+                try:
+                    if _link(child) or not child.is_dir():
+                        continue
+                    manifest_path = child / 'package.json'
+                    if _link(manifest_path):
+                        errors.append(f'manifest {child}: link is not traversed')
+                        continue
+                    manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+                    identity = f"{manifest['publisher']}.{manifest['name']}".lower()
+                    version = manifest['version']
+                    if identity != group[1]:
+                        continue
+                    if not isinstance(version, str):
+                        version = '<invalid:' + json.dumps(version, sort_keys=True) + '>'
+                    if _semver(version) is None:
+                        errors.append(f'manifest {child}: invalid version')
+                    info = {'ide': label, 'root': str(extroot.resolve()), 'id': identity, 'version': version, 'extension_path': str(child.resolve())}
+                    groups.setdefault(group, []).append(info)
+                    for exe in _walk_executables(child, exe_name, errors):
+                        add(exe, 'extension:' + label, group)
+                except FileNotFoundError:
+                    continue
+                except (OSError, ValueError, TypeError, KeyError, RuntimeError) as error:
+                    errors.append(f'manifest {child}: {error}')
     running = _running_paths(errors)
     for path in sorted(running or ()):
         if Path(path).name.lower() in names:

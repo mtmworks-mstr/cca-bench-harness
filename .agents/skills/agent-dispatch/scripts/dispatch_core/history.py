@@ -100,7 +100,7 @@ def scan_parent(
 ) -> ParentScan:
     """親ロックの下で、全月・全依頼先の履歴を列挙して照合する。
 
-    対象は base/YYYY/MM/<親ID>/<codex|claude>/<適合テーマ>.md だけ。requests/・.locks/・旧配置は見ない。
+    対象は base/YYYY/MM/<親ID>/<codex|claude|antigravity>/<適合テーマ>.md だけ。requests/・.locks/・旧配置は見ない。
     読めない・照合できない履歴は読み飛ばさず拒否する。
     """
     candidates: list[tuple[Path, str, str, str, str]] = []
@@ -391,7 +391,12 @@ class ThemeStore:
         self.exe = exe
         self.now = now
         self.caller = args.caller
-        self.target = args.target or TARGET_OF[args.caller]
+        target = args.target or TARGET_OF.get(args.caller)
+        if not target:
+            raise Refused(
+                f"{args.caller} が親のときは --target で依頼先を指定してください。"
+            )
+        self.target = target
         self.fm: dict = {}
         self.blocks: list[str] = []
 

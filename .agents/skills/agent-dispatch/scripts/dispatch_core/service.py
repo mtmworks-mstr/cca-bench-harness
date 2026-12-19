@@ -52,6 +52,7 @@ from .registry import (
     _build_argv,
     _evaluate,
     _find_transcript,
+    _format_stdin,
     _history_argv,
     _resolve_exe,
 )
@@ -147,7 +148,10 @@ class DispatchService:
                 self.store.save_before_send()
                 try:
                     child = _run_child(
-                        argv, prompt.encode("utf-8"), self.root, self.args.timeout
+                        argv,
+                        _format_stdin(self.target, prompt),
+                        self.root,
+                        self.args.timeout,
                     )
                 except KeyboardInterrupt:
                     child = ChildResult(None, interrupted=True)
@@ -409,12 +413,17 @@ class DispatchService:
         )
 
 
+_PARENT_ENV_VARS = {
+    "codex": "CODEX_THREAD_ID",
+    "claude": "CLAUDE_CODE_SESSION_ID",
+    "antigravity": "ANTIGRAVITY_CONVERSATION_ID",
+}
+
+
 def cmd_send(args, cwd: Path, now, result) -> tuple[int, dict]:
     topic = _validate_topic(args.topic)
     if args.parent_id_from_env:
-        variable = (
-            "CODEX_THREAD_ID" if args.caller == "codex" else "CLAUDE_CODE_SESSION_ID"
-        )
+        variable = _PARENT_ENV_VARS[args.caller]
         if args.parent_id:
             raise Refused("--parent-id と --parent-id-from-env は同時に使えません。")
         args.parent_id = os.environ.get(variable)
@@ -423,8 +432,12 @@ def cmd_send(args, cwd: Path, now, result) -> tuple[int, dict]:
     if not args.parent_id:
         raise Refused("親 ID が必要です（--parent-id）。")
     parent_id = _validate_id(args.parent_id, "親 ID")
-    target = args.target or TARGET_OF[args.caller]
-    if target != TARGET_OF[args.caller]:
+    target = args.target or TARGET_OF.get(args.caller)
+    if not target:
+        raise Refused(
+            f"{args.caller} が親のときは --target で依頼先を指定してください。"
+        )
+    if target == args.caller:
         raise Refused(
             "同種の CLI への依頼は対象外です。異種の CLI だけを指定できます。"
         )

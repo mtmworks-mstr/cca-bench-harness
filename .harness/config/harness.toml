@@ -23,6 +23,7 @@ required_files = [
   ".harness/docs/evidence-policy.md",
   ".harness/docs/setup.md",
   ".agents/skills/repository-memory/SKILL.md",
+  ".agents/skills/agent-dispatch/examples/antigravity-cli.md",
   ".agents/skills/agent-dispatch/examples/claude-code-cli.md",
   ".agents/skills/agent-dispatch/examples/codex-cli.md",
   ".harness/state/compact-plus/.gitignore",
@@ -30,6 +31,8 @@ required_files = [
   ".harness/docs/operations/subagent-history.md",
   ".harness/docs/operations/repository-knowledge.md",
   ".harness/docs/operations/parallel-work.md",
+  ".harness/scripts/cleanup_logs.py",
+  ".harness/config/cleanup.toml",
 ]
 skills = ["delegate-investigate", "delegate-implement", "delegate-review", "delegate-verify"]
 # 役割を持たない Skill。SKILL.md の frontmatter と、SKILL.md・references のリンクだけを検査する（役割の検査はかけない）。

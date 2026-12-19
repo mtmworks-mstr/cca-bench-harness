@@ -456,23 +456,24 @@ class SessionStartPendingTests(Base):
             self.assertNotIn(sname('theirs'), '\n'.join(lines))
             self.assertEqual(MODULES[env].pending_records('sid-1'), ([sname('mine')], [sname('theirs')], False))
 
-    def test_directories_only_newest_first_limit_100(self):
+    def test_directories_only_newest_first_respects_scan_limit(self):
         for i in range(120):
             self.write_summary(num_name(i), '- 記録状態：作業中\n')
         for i in range(5):
             (self.sessions / ('zz-file-%d.md' % i)).write_text('x', encoding='utf-8')
-        context = self.start()
-        self.assertIn('不完全', context)
-        self.assertNotIn('候補', context)
-        own, others, incomplete = MODULES['claude'].pending_records('x')
-        self.assertEqual(own, [])
-        self.assertTrue(incomplete)
-        self.assertEqual(others, [num_name(i) for i in range(119, 19, -1)])
-        summaries, incomplete = MODULES['claude'].scan_summaries()
-        self.assertEqual(len(summaries), 100)
-        self.assertTrue(incomplete)
-        self.assertEqual(summaries[0][0], num_name(119))
-        self.assertEqual(summaries[-1][0], num_name(20))
+        with patch.object(MODULES['claude'], 'SCAN_LIMIT', 100):
+            context = self.start()
+            self.assertNotIn('不完全', context)
+            self.assertNotIn('候補', context)
+            own, others, incomplete = MODULES['claude'].pending_records('x')
+            self.assertEqual(own, [])
+            self.assertFalse(incomplete)
+            self.assertEqual(others, [num_name(i) for i in range(119, 19, -1)])
+            summaries, incomplete = MODULES['claude'].scan_summaries()
+            self.assertEqual(len(summaries), 100)
+            self.assertFalse(incomplete)
+            self.assertEqual(summaries[0][0], num_name(119))
+            self.assertEqual(summaries[-1][0], num_name(20))
 
     def test_files_do_not_consume_limit(self):
         for i in range(150):
@@ -494,10 +495,11 @@ class SessionStartPendingTests(Base):
         for stray in ('uv.cache', '2026/stray-cache', '2026/13x', 'x-2026-01-01-s-a', '2026-01-01'):
             (self.sessions / stray).mkdir(parents=True, exist_ok=True)
             (self.sessions / stray / 'summary.md').write_text('- 記録状態：作業中\n', encoding='utf-8')
-        summaries, incomplete = MODULES['claude'].scan_summaries()
+        with patch.object(MODULES['claude'], 'SCAN_LIMIT', 100):
+            summaries, incomplete = MODULES['claude'].scan_summaries()
         names = [name for name, _, _ in summaries]
         self.assertEqual(len(names), 100)
-        self.assertTrue(incomplete)  # 121 real folders exist
+        self.assertFalse(incomplete)  # 121 real folders exceed SCAN_LIMIT without triggering incomplete
         self.assertEqual(names[0], sname('legacy', '2026-12-31'))
         self.assertEqual(names, sorted(names, reverse=True))
         self.assertTrue(all(name.startswith('2026-') and '-s-' in name for name in names))
@@ -529,6 +531,11 @@ class ConfigTests(unittest.TestCase):
     def test_hook_has_no_session_end_branch(self):
         for env in ('codex', 'claude'):
             self.assertNotIn('SessionEnd', (ROOT / ('.' + env) / 'hooks/memory_context.py').read_text(encoding='utf-8'))
+
+    def test_scan_limit_is_1000(self):
+        for env in MODULES:
+            with self.subTest(env=env):
+                self.assertEqual(MODULES[env].SCAN_LIMIT, 1000)
 
 
 if __name__ == '__main__':

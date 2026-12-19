@@ -17,6 +17,17 @@ TESTS = [
     "test_harness.ConfigAndStructureTests.test_invalid_toml_is_actionable",
     "test_harness.ConfigAndStructureTests.test_missing_file_and_broken_link_are_reported",
     "test_harness.ConfigAndStructureTests.test_markdown_dirs_config_requires_safe_relative_paths",
+    "test_harness.ConfigAndStructureTests.test_cleanup_config_is_read_with_order_and_defaults",
+    "test_harness.ConfigAndStructureTests.test_harness_toml_holds_no_cleanup_settings",
+    "test_harness.ConfigAndStructureTests.test_missing_or_malformed_cleanup_file_is_reported",
+    "test_harness.ConfigAndStructureTests.test_invalid_cleanup_values_are_rejected",
+    "test_harness.ConfigAndStructureTests.test_invalid_cleanup_sections_are_rejected",
+    "test_harness.ConfigAndStructureTests.test_local_cleanup_may_change_only_retention_values",
+    "test_harness.ConfigAndStructureTests.test_time_budget_upper_bound_applies_to_local_override",
+    "test_harness.ConfigAndStructureTests.test_local_cleanup_rejects_structural_changes",
+    "test_harness.ConfigAndStructureTests.test_local_cleanup_rejects_other_tables",
+    "test_harness.ConfigAndStructureTests.test_cleanup_in_harness_local_toml_points_to_cleanup_local_toml",
+    "test_harness.ConfigAndStructureTests.test_local_cleanup_values_are_still_validated",
     "test_harness.SupportSkillsTests.test_valid_support_skill_passes",
     "test_harness.SupportSkillsTests.test_missing_skill_is_reported",
     "test_harness.AnchorTests.test_matching_anchor_passes_and_mismatch_is_reported",
@@ -83,6 +94,10 @@ TESTS = [
     "test_agent_dispatch.D2PreflightVerification.test_mismatch_missing_and_unconfirmed_values_stop_before_main",
     "test_agent_dispatch.D3StateAndSafety.test_state_path_front_matter_and_turns",
     "test_agent_dispatch.HistoryLayout.test_state_is_stored_by_parent_and_target_in_both_directions",
+    # test_cleanup_logs: モジュール全体を登録。実 shell・並列処理は無く、使う実 git は一時 fixture の `git init`/`git add` だけで、
+    # K15（追跡済みファイルの保護）により削除の検証に必須。git が無い環境ではクラス単位の skipUnless でスキップされ、
+    # リンク（junction/symlink）・Windows 専用のテストも作成不可・OS 条件でスキップ理由つきでスキップされるため除外理由に当たらない。
+    "test_cleanup_logs",
     # 分類漏れ・配布先互換・git 非起動検査
     "test_daily_suite.DailySuiteCoverageTests.test_all_managed_test_modules_are_classified",
     "test_daily_suite.DailySuiteCoverageTests.test_deployed_repo_ignores_user_tests_and_source_only_exclusions",

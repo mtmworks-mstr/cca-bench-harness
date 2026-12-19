@@ -10,7 +10,7 @@
 | `.harness/docs/` | 現行の設計・運用規約。導入先の主コンテンツと分離 |
 | `docs/` など導入先が定める場所 | 導入先の主成果物。既存構成を維持 |
 | `.harness/state/memory/` | Git 共有のセッション単位の中期記憶と選択された長期経験知 |
-| `.harness/state/` の実行時領域、`.harness/.harness-results/` | 履歴・退避物・検査ログ。既定は Git 管理外。追跡する例外は `.harness/state/skills/.gitignore` で定める（repository-memory Skill の状態） |
+| `.harness/state/` の実行時領域、`.harness/.harness-results/` | 履歴・退避物・検査ログ。既定は Git 管理外。追跡する例外は `.harness/state/skills/.gitignore` で定める（repository-memory Skill の状態）。保持日数を過ぎたものは SessionStart Hook が削除する（[仕様](operations/log-cleanup.md)） |
 
 外部の資料・抽出物は導入先で承認された保存先に置きます。
 
@@ -91,7 +91,7 @@ Git 更新や再配備の前に、対象リポジトリで動く全エージェ�
 ### 共通の手順と Codex の役割
 
 - [`AGENTS.md`](../../AGENTS.md): Codex と Antigravity が最初に読む案内図で、Claude Code も import します。作業に合う Skill と文書へ導き、役割の起動と親による結果統合を指示します。
-- [`.agents/skills/`](../../.agents/skills): `delegate-investigate`（調査）、`delegate-implement`（実装）、`delegate-review`（レビュー）、`delegate-verify`（検証）の手順です。各 `SKILL.md` が環境共通の進め方を定め、`references/launch-codex.md`・`references/launch-claude.md`・`references/launch-antigravity.md` が環境別の起動手順を定めます。Codex では `.codex/agents/<役割>.toml` がモデル、推論強度、sandbox 設定、担当者向け指示を定めます。対応する役割名は `delegate-` を除いた名前です。[repository-memory](../../.agents/skills/repository-memory/SKILL.md) は役割を持たない補助 Skill で、`.harness/config/harness.toml` の `support_skills` が `SKILL.md` の frontmatter と、`SKILL.md`・`references/` のリンクだけを検査します。[agent-dispatch](../../.agents/skills/agent-dispatch/SKILL.md) も同じ補助 Skill で、Codex と Claude Code の間で相手側のメインエージェントへ直接依頼し、テーマごとに同じ子セッションを継続する手順とランナー（`scripts/dispatch.py`）を持ちます（Antigravity は対象外）。
+- [`.agents/skills/`](../../.agents/skills): `delegate-investigate`（調査）、`delegate-implement`（実装）、`delegate-review`（レビュー）、`delegate-verify`（検証）の手順です。各 `SKILL.md` が環境共通の進め方を定め、`references/launch-codex.md`・`references/launch-claude.md`・`references/launch-antigravity.md` が環境別の起動手順を定めます。Codex では `.codex/agents/<役割>.toml` がモデル、推論強度、sandbox 設定、担当者向け指示を定めます。対応する役割名は `delegate-` を除いた名前です。[repository-memory](../../.agents/skills/repository-memory/SKILL.md) は役割を持たない補助 Skill で、`.harness/config/harness.toml` の `support_skills` が `SKILL.md` の frontmatter と、`SKILL.md`・`references/` のリンクだけを検査します。[agent-dispatch](../../.agents/skills/agent-dispatch/SKILL.md) も同じ補助 Skill で、Codex・Claude Code・Antigravity の間で相手側のメインエージェントへ直接依頼し、テーマごとに同じ子セッションを継続する手順とランナー（`scripts/dispatch.py`）を持ちます（Antigravity を子として起動する場合は既定読取り専用・`--allow-edit` でワークスペース編集許可、`--edit-path` 非対応）。
 - [`.codex/config.toml`](../../.codex/config.toml): サブエージェント共通のプロジェクト設定です。4役割は `.codex/agents/` から個別登録なしで検出されます。承認・サンドボックス・能力制御の設定例もコメントで示します。
 - [`.codex/hooks.json`](../../.codex/hooks.json): 初期有効の履歴・compact-plus Hook 設定。実装は [履歴 Hook](../../.codex/hooks/subagent_history.py) と [compact-plus Hook](../../.codex/hooks/compact_plus.py) です。compact-plus の運用は [専用手順](operations/compact-plus.md) を参照してください。
 - Codex の `PreToolUse` は [ガード](../../.codex/hooks/pretool_guard.py) と [規則](../../.codex/hooks/guard_rules.json) を使います。`rules` は初期状態で空です。`forbidden` のコマンド接頭辞を拒否し、`prompt` の扱いと実配送は未確認です。
@@ -114,7 +114,8 @@ Git 更新や再配備の前に、対象リポジトリで動く全エージェ�
 - `tools` を主軸とした権限制御: 全役割から `invoke_subagent` を除外して追加委譲を防ぎ、`investigate` と `review` は `edit_file`・`write_file` も除外して読み取り専用とします（`call_mcp_tool` などの MCP ツールは既定の MCP 継承で自動付与されるため、`tools` には記載しません）。`run_command` 経由の書込み経路や `verify` の書込み先限定（Git 管理外の検査ログのみ）は `tools` だけでは保証できないため、起動指示の「許可する作業」「実行してはいけない作業」と本文で補完します。
 - [`.agents/plugins/`](../../.agents/plugins): Antigravity 用 MCP プラグインを置きます。[`fetch`](../../.agents/plugins/fetch/mcp_config.json) プラグインは `uvx mcp-server-fetch` を起動し、`investigate` が `call_mcp_tool`（`fetch_fetch` / `fetch`）で外部一次資料の原文を取得します。
 - [`.agents/hooks.json`](../../.agents/hooks.json): `PreToolUse` に権限制御 Hook（[pretool_guard.py](../../.agents/hooks/pretool_guard.py)、規則は [guard_rules.json](../../.agents/hooks/guard_rules.json)）を、`SessionStart`・`PreInvocation`・`Stop` に記憶コンテキスト Hook（[memory_context.py](../../.agents/hooks/memory_context.py)）を登録します。各 Hook は `.agents/` を作業ディレクトリとして `--project ..` で実行されるため、`.agents/uv.cache/` の未管理生成を防ぐ目的で `--no-cache` を明示します。この4件は直接起動への移行を保留した例外です。`PreToolUse` 入力には `agent_type` 相当の識別情報がないため役割別のコマンド制限は行わず、`.env` 系（`.env.example` を除く）・機密パス保護と `guard_rules.json` の `run_command` 先頭トークン規則のみを担います（`justification` は Windows での文字化け防止のため英数字で書き、`./.venv/Scripts/python.exe -X utf8 .agents/hooks/pretool_guard.py check-rules`（POSIX は `./.venv/bin/python`） で自己検査できます）。
-- 非対応機能と代替運用: `subagent-history`（`SubagentStop`）・`compact-plus`（`PreCompact` / `PostCompact`）・`SubagentStart`・`agent-dispatch` には非対応です。履歴は `invoke_subagent` が返す `conversationId` と `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`（省略箇所のみ `transcript_full.jsonl`）を直接確認し、子への記憶注入は親が `.harness/state/memory/index.md` から選んで渡し、圧縮対策は段階区切りのセッション分割・手動 `/compact`・計画書や Artifact への外出しで補います。
+- `agent-dispatch`: Codex・Claude Code・Antigravity の 3 環境双方向に対応しています。Antigravity 親からの起動は `run_command` で `BypassSandbox: true` を指定し、Antigravity を子として起動する場合は既定読取り専用・`--allow-edit` でワークスペース編集を許可します（`--edit-path` 非対応、`command(*)` は拒否）。
+- 非対応機能と代替運用: `subagent-history`（`SubagentStop`）・`compact-plus`（`PreCompact` / `PostCompact`）・`SubagentStart` には非対応です。履歴は `invoke_subagent` が返す `conversationId` と `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`（省略箇所のみ `transcript_full.jsonl`）を直接確認し、子への記憶注入は親が `.harness/state/memory/index.md` から選んで渡し、圧縮対策は段階区切りのセッション分割・手動 `/compact`・計画書や Artifact への外出しで補います。
 
 ### 設計、知識、引き継ぎ
 
@@ -124,6 +125,7 @@ Git 更新や再配備の前に、対象リポジトリで動く全エージェ�
 ### 検索、検査、開発環境
 
 - [`.harness/config/harness.toml`](../config/harness.toml): このリポジトリ用 CLI が読む検索範囲、構造要件、検査コマンドの設定。Codex 本体の設定ではありません。
+- [`.harness/config/cleanup.toml`](../config/cleanup.toml): ログ・実行状態の保持期間つき削除の設定（`harness.toml` とは別の専用ファイル。仕様は [log-cleanup.md](operations/log-cleanup.md)）。
 - [`.harness/scripts/inspect_repo.py`](../scripts/inspect_repo.py): 候補一覧から必要な行だけを読む検索 CLI。
 - [`.harness/scripts/harness.py`](../scripts/harness.py): 設定と文書参照を検証し、設定済みコマンドを実行する CLI。
 - [`.harness/tests/`](../tests): ハーネス自身のテスト。`check` の初期設定から呼ばれます。

@@ -59,6 +59,83 @@ class GuardTests(unittest.TestCase):
             with guard.protected('relative', '0' * 64):
                 pass
 
+    def test_probe_antigravity_success_stderr_help_and_numeric_version(self):
+        import subprocess
+
+        help_body = (
+            b'Usage of agy.exe:\n'
+            b'  --print\n'
+            b'  --output-format\n'
+            b'  --conversation\n'
+            b'  --resume\n'
+            b'  --mode\n'
+            b'  --sandbox\n'
+            b'  --settings\n'
+        )
+        responses = [
+            subprocess.CompletedProcess(['path', '--version'], 0, stdout=b'1.6.1\n', stderr=b''),
+            subprocess.CompletedProcess(['path', '--help'], 0, stdout=b'', stderr=help_body),
+            subprocess.CompletedProcess(['path', '--version'], 0, stdout=b'', stderr=b'2.0.4\n'),
+            subprocess.CompletedProcess(['path', '--help'], 0, stdout=help_body.replace(b'Usage of agy.exe:', b'usage of agy:'), stderr=b''),
+        ]
+        with mock.patch.object(guard, 'protected', return_value=contextlib.nullcontext()), mock.patch.object(guard.subprocess, 'run', side_effect=responses):
+            self.assertEqual(guard.probe('antigravity', 'path', 'digest'), '1.6.1')
+            self.assertEqual(guard.probe('antigravity', 'path', 'digest'), '2.0.4')
+
+    def test_probe_antigravity_missing_required_flags(self):
+        import subprocess
+
+        flags = ('--print', '--output-format', '--conversation', '--resume', '--mode', '--sandbox', '--settings')
+        for missing in flags:
+            present = ' '.join(flag for flag in flags if flag != missing)
+            responses = [
+                subprocess.CompletedProcess(['path', '--version'], 0, stdout=b'1.6.1\n', stderr=b''),
+                subprocess.CompletedProcess(
+                    ['path', '--help'],
+                    0,
+                    stdout=b'',
+                    stderr=f'Usage of agy.exe:\n{present}\n'.encode('utf-8'),
+                ),
+            ]
+            with self.subTest(missing=missing), mock.patch.object(guard, 'protected', return_value=contextlib.nullcontext()), mock.patch.object(guard.subprocess, 'run', side_effect=responses):
+                with self.assertRaises(guard.GuardError):
+                    guard.probe('antigravity', 'path', 'digest')
+
+    def test_probe_antigravity_unrelated_binary_rejected(self):
+        import subprocess
+
+        all_flags = '--print --output-format --conversation --resume --mode --sandbox --settings'
+        cases = [
+            [
+                subprocess.CompletedProcess(['path', '--version'], 0, stdout=b'unrelated tool\n', stderr=b''),
+            ],
+            [
+                subprocess.CompletedProcess(['path', '--version'], 0, stdout=b'1.0.0\n', stderr=b''),
+                subprocess.CompletedProcess(['path', '--help'], 0, stdout=b'', stderr=f'Usage of other.exe:\n{all_flags}\n'.encode('utf-8')),
+            ],
+        ]
+        for responses in cases:
+            with self.subTest(responses=responses), mock.patch.object(guard, 'protected', return_value=contextlib.nullcontext()), mock.patch.object(guard.subprocess, 'run', side_effect=responses):
+                with self.assertRaises(guard.GuardError):
+                    guard.probe('antigravity', 'path', 'digest')
+
+    def test_probe_antigravity_rejects_shebang_and_cmd_wrapper(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            shebang = root / ('agy.exe' if os.name == 'nt' else 'agy')
+            shebang.write_bytes(b'#!/bin/sh\necho 1.6.1\n')
+            shebang_digest = hashlib.sha256(shebang.read_bytes()).hexdigest()
+            posix_patch = contextlib.nullcontext() if os.name == 'nt' else mock.patch.object(guard, '_posix_check')
+            with posix_patch:
+                with self.assertRaisesRegex(guard.GuardError, 'script wrappers'):
+                    guard.probe('antigravity', str(shebang), shebang_digest)
+            if os.name == 'nt':
+                wrapper = root / 'agy.cmd'
+                wrapper.write_bytes(b'@echo off\r\necho 1.6.1\r\n')
+                wrapper_digest = hashlib.sha256(wrapper.read_bytes()).hexdigest()
+                with self.assertRaisesRegex(guard.GuardError, 'Windows wrappers'):
+                    guard.probe('antigravity', str(wrapper), wrapper_digest)
+
 
 if __name__ == '__main__':
     unittest.main()

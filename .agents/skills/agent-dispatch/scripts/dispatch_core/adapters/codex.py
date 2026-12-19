@@ -5,9 +5,10 @@ import os
 import re
 from pathlib import Path
 
-from ..common import EXE_NAMES, Outcome, Refused
+from ..common import EXE_NAMES, Outcome
 from ..fsutil import is_link
 from ..process import ChildResult
+from . import validate_workspace_edit_permissions
 from .transcripts import (
     Transcript,
     TranscriptUnavailable,
@@ -118,12 +119,7 @@ def _history_argv(argv: list[str]) -> list[str]:
 
 
 def _validate_permissions(args):
-    allow_values, path_values = (args.allow_edit or [], args.edit_path or [])
-    if path_values:
-        raise Refused("--edit-path は依頼先が Claude Code のときだけ使えます。")
-    args.allow_edit = allow_values[-1] if allow_values else None
-    if args.allow_edit is not None and (not args.allow_edit.strip()):
-        raise Refused("--allow-edit にはユーザーが許可した発言の原文が必要です。")
+    validate_workspace_edit_permissions(args)
 
 
 def _transcript_root() -> Path:

@@ -88,6 +88,17 @@
           {
             "type": "command",
             "shell": "bash",
+            "command": "root=\"${CLAUDE_PROJECT_DIR:-}\"; if [ ! -f \"$root/.harness/scripts/cleanup_logs.py\" ]; then root=\"$(git rev-parse --show-toplevel)\" || exit; fi; \"$root/.venv/$(case \"$(uname -s)\" in MINGW*|MSYS*|CYGWIN*) printf Scripts/python.exe;; *) printf bin/python;; esac)\" -X utf8 \"$root/.harness/scripts/cleanup_logs.py\" --hook --env claude",
+            "timeout": 10
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear|fork",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
             "command": "root=\"${CLAUDE_PROJECT_DIR:-$(git rev-parse --show-toplevel)}\" && bash \"$root/.harness/scripts/venv_notice.sh\" claude session-start",
             "timeout": 5
           }

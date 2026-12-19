@@ -4,8 +4,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
-from .adapters import Adapter, claude, codex
-from .common import AGENT_TYPES, EXE_NAMES, TARGET_OF
+from .adapters import Adapter, antigravity, claude, codex, format_stdin
+from .common import AGENT_TYPES, EXE_NAMES, TARGET_OF, Refused
 from .discovery import discover
 
 
@@ -32,7 +32,15 @@ def _version(exe: str) -> str | None:
 
 
 def cmd_detect(args, root: Path) -> dict:
-    target = TARGET_OF[args.caller]
+    target = getattr(args, "target", None) or TARGET_OF.get(args.caller)
+    if not target:
+        raise Refused(
+            f"{args.caller} が親のときは --target で依頼先を指定してください。"
+        )
+    if target == args.caller:
+        raise Refused(
+            "同種の CLI への依頼は対象外です。異種の CLI だけを指定できます。"
+        )
     selectable, errors = discover(target, root)
     return {
         "ok": True,
@@ -50,6 +58,7 @@ def cmd_detect(args, root: Path) -> dict:
 ADAPTERS: dict[str, Adapter] = {
     "codex": codex.CLIAdapter(),
     "claude": claude.CLIAdapter(),
+    "antigravity": antigravity.CLIAdapter(),
 }
 
 
@@ -65,6 +74,10 @@ def _build_argv(target, exe, session_id, preflight, edit, last_message, edit_pat
 
 def _history_argv(target, argv):
     return ADAPTERS[target].history_argv(argv)
+
+
+def _format_stdin(target: str, prompt: str) -> bytes:
+    return format_stdin(ADAPTERS[target], prompt)
 
 
 def _transcript_root(target):

@@ -202,6 +202,85 @@ class DiscoveryTests(unittest.TestCase):
         self.assertTrue(any(c['path'] == str(exe) for c in found))
         self.assertTrue(errors)
 
+    def test_antigravity_discovery_sources_and_deduplication(self):
+        name = 'agy.exe' if os.name == 'nt' else 'agy'
+        exe = self.home / '.gemini/bin' / name
+        exe.parent.mkdir(parents=True)
+        exe.write_bytes(b'native')
+        config = self.root / '.harness/state/skills/agent-dispatch/agents.json'
+        config.parent.mkdir(parents=True)
+        config.write_text(json.dumps({'antigravity': {'executable': str(exe)}}), encoding='utf-8')
+        os.environ['AGENT_DISPATCH_ANTIGRAVITY'] = str(exe)
+        os.environ['ANTIGRAVITY_AGENTAPI_EXE'] = str(exe)
+        os.environ['PATH'] = str(exe.parent)
+        with mock.patch.object(discovery, '_running_paths', return_value={os.path.normcase(str(exe))}):
+            found, errors = discovery.discover('antigravity', self.root)
+        self.assertFalse(errors)
+        self.assertEqual(len(found), 1)
+        self.assertEqual(
+            set(found[0]['sources']),
+            {'standard', 'agents.json', 'AGENT_DISPATCH_ANTIGRAVITY', 'ANTIGRAVITY_AGENTAPI_EXE', 'PATH', 'process'},
+        )
+        self.assertTrue(found[0]['recommended'])
+        self.assertTrue(found[0]['running'])
+        self.assertEqual(found[0]['extensions'], [])
+        self.assertIsNone(found[0]['extension_version'])
+
+    def test_antigravity_distinct_paths_and_aux_env_isolation(self):
+        name = 'agy.exe' if os.name == 'nt' else 'agy'
+        gemini_exe = self.home / '.gemini/bin' / name
+        gemini_exe.parent.mkdir(parents=True)
+        gemini_exe.write_bytes(b'gemini')
+        env_exe = self.root / 'custom' / name
+        env_exe.parent.mkdir(parents=True)
+        env_exe.write_bytes(b'env')
+        aux_exe = self.root / 'aux' / name
+        aux_exe.parent.mkdir(parents=True)
+        aux_exe.write_bytes(b'aux')
+        os.environ['AGENT_DISPATCH_ANTIGRAVITY'] = str(env_exe)
+        os.environ['ANTIGRAVITY_AGENTAPI_EXE'] = str(aux_exe)
+        found, errors = discovery.discover('antigravity', self.root)
+        self.assertFalse(errors)
+        by_path = {c['path']: c for c in found}
+        self.assertEqual(set(by_path), {str(gemini_exe), str(env_exe), str(aux_exe)})
+        self.assertIn('standard', by_path[str(gemini_exe)]['sources'])
+        self.assertIn('AGENT_DISPATCH_ANTIGRAVITY', by_path[str(env_exe)]['sources'])
+        self.assertIn('ANTIGRAVITY_AGENTAPI_EXE', by_path[str(aux_exe)]['sources'])
+        codex_found, codex_errors = discovery.discover('codex', self.root)
+        self.assertFalse(codex_errors)
+        self.assertEqual(codex_found, [])
+
+    def test_antigravity_skips_npm_and_ide_extensions(self):
+        name = 'agy.exe' if os.name == 'nt' else 'agy'
+        ext = self.home / '.vscode/extensions/vendor-antigravity'
+        (ext / 'bin/platform').mkdir(parents=True)
+        (ext / 'package.json').write_text('{invalid', encoding='utf-8')
+        (ext / 'bin/platform' / name).write_bytes(b'ext')
+        custom_ext = self.root / 'custom-ext/vendor-other'
+        (custom_ext / 'bin').mkdir(parents=True)
+        (custom_ext / 'package.json').write_text('{invalid', encoding='utf-8')
+        (custom_ext / 'bin' / name).write_bytes(b'ext2')
+        os.environ['VSCODE_EXTENSIONS'] = str(custom_ext.parent)
+        for pkg in ('@openai/codex', '@anthropic-ai/claude-code'):
+            npm_bin = self.home / '.npm-global/lib/node_modules' / pkg / 'bin'
+            npm_bin.mkdir(parents=True)
+            (npm_bin / name).write_bytes(b'npm')
+        with mock.patch.object(discovery, '_walk_executables', wraps=discovery._walk_executables) as walker:
+            found, errors = discovery.discover('antigravity', self.root)
+        self.assertEqual(found, [])
+        self.assertEqual(errors, [])
+        walker.assert_not_called()
+
+    def test_antigravity_script_wrapper_not_recommended(self):
+        name = 'agy.exe' if os.name == 'nt' else 'agy'
+        exe = self.home / '.gemini/bin' / name
+        exe.parent.mkdir(parents=True)
+        exe.write_bytes(b'#!/bin/sh\n')
+        found, errors = discovery.discover('antigravity', self.root)
+        self.assertFalse(errors)
+        self.assertEqual(len(found), 1)
+        self.assertFalse(found[0]['recommended'])
+
 
 if __name__ == '__main__':
     unittest.main()

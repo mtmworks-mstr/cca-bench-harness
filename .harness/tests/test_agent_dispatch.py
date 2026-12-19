@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / ".agents" / "skills" / "agent-dispatch" / "scripts" / "dispatch.py"
 sys.path.insert(0, str(SCRIPT.parent))
 from dispatch_core import common, discovery, guard, history, process, registry, service
-from dispatch_core.adapters import claude, codex, transcripts
+from dispatch_core.adapters import antigravity, claude, codex, transcripts
 
 spec = importlib.util.spec_from_file_location("agent_dispatch_runner", SCRIPT)
 dispatch = importlib.util.module_from_spec(spec)
@@ -71,6 +71,14 @@ def stub_main(here, argv, data, cwd):
     for i, a in enumerate(argv):
         if a == "--output-last-message":
             entry["last_message_path"] = argv[i + 1]
+        elif a == "--settings" and i + 1 < len(argv):
+            entry["settings_path"] = argv[i + 1]
+            try:
+                entry["settings_content"] = json.loads(
+                    Path(argv[i + 1]).read_text(encoding="utf-8")
+                )
+            except (OSError, ValueError):
+                pass
     with open(log, "a", encoding="utf-8") as fh:
         fh.write(json.dumps(entry) + "\n")
     fmt = lambda s: s.replace("{cwd}", cwd)
@@ -97,6 +105,32 @@ def stub_main(here, argv, data, cwd):
             Path(entry["last_message_path"]).write_bytes(
                 fmt(c["message"]).encode("utf-8")
             )
+    elif "antigravity" in call:
+        a = call["antigravity"]
+        events = []
+        if not a.get("omit_init"):
+            init_ev = {"event": "init"}
+            if a.get("init_id") is not None:
+                init_ev["conversation_id"] = a["init_id"]
+            elif a.get("conversation_id") not in (None, "__omit__"):
+                init_ev["conversation_id"] = a["conversation_id"]
+            events.append(init_ev)
+        events.extend(a.get("extra", []))
+        if not a.get("omit_result"):
+            res_body = dict(a.get("result_obj", {}))
+            if "conversation_id" not in res_body and a.get("conversation_id") != "__omit__":
+                res_body["conversation_id"] = a.get("conversation_id", "child-1")
+            if "status" not in res_body and a.get("status") != "__omit__":
+                res_body["status"] = a.get("status", "SUCCESS")
+            if "response" not in res_body and a.get("response") != "__omit__":
+                resp = a.get("response", "回答です。")
+                res_body["response"] = fmt(resp) if isinstance(resp, str) else resp
+            if a.get("error") is not None:
+                res_body["error"] = a["error"]
+            if a.get("usage") is not None:
+                res_body["usage"] = a["usage"]
+            events.append({"event": "result", "result": res_body})
+        out = "".join(json.dumps(e) + "\n" for e in events) + a.get("raw_tail", "")
     with open(log, "a", encoding="utf-8") as fh:
         fh.write(json.dumps({"event": "end", "time": time.time()}) + "\n")
     return out.encode("utf-8"), call.get("exit", 0)
@@ -159,9 +193,9 @@ def tearDownModule():
 class Direction:
     """親の種別に応じて、子の出力をスタブ用の場面として組み立てる。"""
 
-    def __init__(self, caller: str):
+    def __init__(self, caller: str, target: str | None = None):
         self.caller = caller
-        self.target = common.TARGET_OF[caller]
+        self.target = target or common.TARGET_OF[caller]
 
     def _ok(self, sid, text, thread=True, **call):
         if self.target == "claude":
@@ -172,6 +206,13 @@ class Direction:
                 "result": text,
             }
             return {"claude": body, **call}
+        if self.target == "antigravity":
+            body = {
+                "conversation_id": sid,
+                "status": "SUCCESS",
+                "response": text,
+            }
+            return {"antigravity": body, **call}
         return {
             "codex": {"thread_id": sid if thread else None, "message": text},
             **call,
@@ -197,9 +238,9 @@ class Direction:
         return self._ok(sid, text, **call)
 
     def patch(self, scene, **changes):
-        """claude なら本体の項目、codex なら codex の項目を変えた場面を返す。"""
+        """claude なら本体の項目、codex/antigravity ならそれぞれの項目を変えた場面を返す。"""
         scene = json.loads(json.dumps(scene))
-        key = "claude" if self.target == "claude" else "codex"
+        key = self.target if self.target in ("claude", "antigravity") else "codex"
         for name, value in changes.items():
             scene[key][name] = value
         return scene
@@ -217,6 +258,20 @@ class Direction:
                 ("subtype 異常", self.patch(base(), subtype="error_during_execution")),
                 ("session_id 欠損", self.patch(base(), session_id="__omit__")),
                 ("result が文字列でない", self.patch(base(), result=123)),
+            ]
+        elif self.target == "antigravity":
+            cases += [
+                ("NDJSON でない", {"raw_stdout": "not json\n"}),
+                ("NDJSON が配列", {"raw_stdout": "[1]\n"}),
+                ("result イベント欠損", self.patch(base(), omit_result=True)),
+                (
+                    "status 異常",
+                    self.patch(base(), status="ERROR", error={"message": "失敗した"}),
+                ),
+                ("conversation_id 欠損", self.patch(base(), conversation_id="__omit__")),
+                ("conversation_id 不正", self.patch(base(), conversation_id="bad/id")),
+                ("response 空", self.patch(base(), response="   ")),
+                ("response が文字列でない", self.patch(base(), response=123)),
             ]
         else:
             cases += [
@@ -271,13 +326,23 @@ class Direction:
 class Env:
     """一時リポジトリとスタブ子。real=False なら、子の起動と git の呼出しをプロセス内の代替に差し替えて速くする。"""
 
-    def __init__(self, test: unittest.TestCase, caller: str, real: bool = False):
+    def __init__(
+        self,
+        test: unittest.TestCase,
+        caller: str,
+        real: bool = False,
+        target: str | None = None,
+    ):
         self.test = test
+        self._stack = contextlib.ExitStack()
+        test.addCleanup(self._stack.close)
         self.counter = itertools.count()
-        self.dir = Direction(caller)
+        self.target = target or common.TARGET_OF[caller]
+        self._explicit_target = target
+        self.dir = Direction(caller, target=self.target)
         self.caller = caller
         tmp = tempfile.TemporaryDirectory()
-        test.addCleanup(tmp.cleanup)
+        self._stack.callback(tmp.cleanup)
         self.root = Path(tmp.name).resolve() / "repo"
         self.stubs = Path(tmp.name).resolve() / "stub"
         self.root.mkdir()
@@ -301,9 +366,9 @@ class Env:
             },
         )
         patcher.start()
-        test.addCleanup(patcher.stop)
+        self._stack.callback(patcher.stop)
         self.searched_roots: list[Path] = []
-        adapter = registry.ADAPTERS[common.TARGET_OF[caller]]
+        adapter = registry.ADAPTERS[self.target]
         real_find = adapter.find_transcript
 
         def recording_find(root, child_id, real_find=real_find):
@@ -312,8 +377,8 @@ class Env:
 
         patcher = mock.patch.object(adapter, "find_transcript", recording_find)
         patcher.start()
-        test.addCleanup(patcher.stop)
-        test.addCleanup(self._assert_only_temporary_roots)
+        self._stack.callback(patcher.stop)
+        self._stack.callback(self._assert_only_temporary_roots)
         self.write_gitignore(True)
         self.base = self.root / ".harness/state" / "skills" / "agent-dispatch"
         (self.stubs / "stub.py").write_text(STUB, encoding="utf-8")
@@ -343,9 +408,12 @@ class Env:
                                 (guard, "protected", lambda *args: contextlib.nullcontext())):
             patcher = mock.patch.object(obj, name, fake)
             patcher.start()
-            test.addCleanup(patcher.stop)
+            self._stack.callback(patcher.stop)
         if not real:
             self._fake_processes()
+
+    def close(self) -> None:
+        self._stack.close()
 
     def _assert_only_temporary_roots(self) -> None:
         for root in self.searched_roots:
@@ -359,6 +427,17 @@ class Env:
             return (
                 self.claude_home / "projects" / (name or "proj-a") / f"{child_id}.jsonl"
             )
+        if self.dir.target == "antigravity":
+            return (
+                self.home
+                / ".gemini"
+                / "antigravity-cli"
+                / "brain"
+                / child_id
+                / ".system_generated"
+                / "logs"
+                / "transcript.jsonl"
+            )
         stem = f"rollout-2026-12-02T10-00-00-{child_id}"
         return self.codex_home / "sessions" / (name or "2026/12/02") / f"{stem}.jsonl"
 
@@ -368,6 +447,16 @@ class Env:
         for index in range(count):
             if self.dir.target == "claude":
                 rows.append({"sessionId": child_id, "n": index, "tag": tag})
+            elif self.dir.target == "antigravity":
+                if index == 0:
+                    rows.append(
+                        {
+                            "type": "PLANNER_RESPONSE",
+                            "payload": {"conversationId": child_id, "tag": tag},
+                        }
+                    )
+                else:
+                    rows.append({"type": "EVENT", "n": index, "tag": tag})
             elif index == 0:
                 rows.append({"type": "session_meta", "payload": {"id": child_id}})
             else:
@@ -407,7 +496,7 @@ class Env:
                 service if name == "_run_child" else history, name, fake
             )
             patcher.start()
-            self.test.addCleanup(patcher.stop)
+            self._stack.callback(patcher.stop)
 
     def write_gitignore(self, ignore: bool) -> None:
         folder = self.root / ".harness/state" / "skills"
@@ -471,6 +560,8 @@ class Env:
         ]
         if parent is not None:
             argv += ["--parent-id", parent]
+        if self._explicit_target is not None and "--target" not in extra:
+            argv += ["--target", self._explicit_target]
         return dispatch.run(argv + list(extra), cwd=self.root, now=now)
 
     def topic_files(self) -> list[Path]:
@@ -1613,6 +1704,14 @@ class ClaudeEditAllowance(unittest.TestCase):
         self.assertEqual(shown[1][0], "codex")
         self.assertIn("<last-message-file>", shown[1])
         self.assertNotIn(main["last_message_path"], env.state()[1])
+        # 自動返信での --allow-edit も拒否される。
+        before = len(env.calls())
+        code, result = env.send(
+            kind="auto", text="自動", extra=["--allow-edit", "許可"]
+        )
+        self.assertEqual(code, 2, result)
+        self.assertIs(result["sent"], False)
+        self.assertEqual(len(env.calls()), before)
 
     def test_claude_without_the_options_is_unchanged(self):
         env = self.env()
@@ -3449,6 +3548,426 @@ class TranscriptBackup(DirectionalCase):
             code, result = env.send(text="さらに")
             self.assertEqual(code, 2)
             self.assertIs(result["sent"], False)
+
+
+class AntigravityDispatchTests(unittest.TestCase):
+    """Antigravity アダプタと 3 環境双方向の統合テスト。"""
+
+    def history_argv(self, text: str) -> list[list[str]]:
+        prefix = "- 実行引数: "
+        lines = [
+            line[len(prefix) :] for line in text.splitlines() if line.startswith(prefix)
+        ]
+        return [json.loads(line) for line in lines]
+
+    def test_three_way_detect_bidirectional_and_refusals(self):
+        # 既定互換: codex -> claude, claude -> codex
+        for caller, default_target in (("codex", "claude"), ("claude", "codex")):
+            with contextlib.closing(Env(self, caller)) as env:
+                code, result = dispatch.run(["detect", "--caller", caller], cwd=env.root)
+                self.assertEqual(code, 0, result)
+                self.assertEqual(result["target"], default_target)
+                self.assertEqual(result["targets"][0]["id"], "fixture-id")
+
+        # antigravity 親で --target 省略は拒否
+        with contextlib.closing(Env(self, "antigravity", target="codex")) as env:
+            code, result = dispatch.run(["detect", "--caller", "antigravity"], cwd=env.root)
+            self.assertEqual(code, 2, result)
+            self.assertEqual(result["status"], "refused")
+
+        # 同種拒否 (3環境すべて)
+        for kind in ("codex", "claude", "antigravity"):
+            other = "codex" if kind != "codex" else "claude"
+            with contextlib.closing(Env(self, kind, target=other)) as env:
+                code, result = dispatch.run(
+                    ["detect", "--caller", kind, "--target", kind], cwd=env.root
+                )
+                self.assertEqual(code, 2, (kind, result))
+                self.assertEqual(result["status"], "refused")
+
+        # 異種 --target 指定で全組み合わせ許可
+        pairs = (
+            ("codex", "antigravity"),
+            ("claude", "antigravity"),
+            ("antigravity", "codex"),
+            ("antigravity", "claude"),
+            ("codex", "claude"),
+            ("claude", "codex"),
+        )
+        for caller, target in pairs:
+            with self.subTest(caller=caller, target=target), contextlib.closing(
+                Env(self, caller, target=target)
+            ) as env:
+                code, result = dispatch.run(
+                    ["detect", "--caller", caller, "--target", target], cwd=env.root
+                )
+                self.assertEqual(code, 0, result)
+                self.assertEqual(result["target"], target)
+                self.assertEqual(result["targets"][0]["id"], "fixture-id")
+
+    def test_three_way_send_bidirectional_and_refusals(self):
+        # antigravity 親で --target 省略は起動前に拒否
+        with contextlib.closing(Env(self, "antigravity", target="codex")) as env:
+            env._explicit_target = None
+            env.scenario([env.dir.preflight(), env.dir.reply()])
+            code, result = env.send()
+            self.assertEqual(code, 2, result)
+            self.assertIs(result["sent"], False)
+            self.assertEqual(env.calls(), [])
+
+        # antigravity -> antigravity 同種拒否
+        with contextlib.closing(Env(self, "antigravity", target="antigravity")) as env:
+            env.scenario([env.dir.preflight(), env.dir.reply()])
+            code, result = env.send()
+            self.assertEqual(code, 2, result)
+            self.assertIs(result["sent"], False)
+            self.assertEqual(env.calls(), [])
+
+        # 3 環境双方向のプリフライト・本題・後続成功
+        pairs = (
+            ("codex", "antigravity"),
+            ("claude", "antigravity"),
+            ("antigravity", "codex"),
+            ("antigravity", "claude"),
+        )
+        for caller, target in pairs:
+            with self.subTest(caller=caller, target=target), contextlib.closing(
+                Env(self, caller, target=target)
+            ) as env:
+                env.scenario(
+                    [
+                        env.dir.preflight(sid="child-1"),
+                        env.dir.reply(sid="child-1", text="本題回答"),
+                        env.dir.reply(sid="child-1", text="後続回答"),
+                    ]
+                )
+                code, result = env.send()
+                self.assertEqual(code, 0, result)
+                self.assertEqual(result["answer"], "本題回答")
+                fm, _ = env.state()
+                self.assertEqual(fm["caller_agent_type"], common.AGENT_TYPES[caller])
+                self.assertEqual(fm["target_agent_type"], common.AGENT_TYPES[target])
+                self.assertEqual(fm["target_session_id"], "child-1")
+                code, result = env.send(text="続き")
+                self.assertEqual(code, 0, result)
+                self.assertEqual(result["answer"], "後続回答")
+                self.assertEqual(len(env.calls()), 3)
+
+    def test_parent_id_from_env_for_antigravity(self):
+        env = Env(self, "antigravity", target="codex")
+        env.scenario([env.dir.preflight(), env.dir.reply()])
+        with mock.patch.dict(
+            os.environ, {"ANTIGRAVITY_CONVERSATION_ID": "agy-parent-42"}
+        ):
+            code, result = env.send(parent=None)
+            self.assertEqual(code, 2, result)
+            self.assertEqual(env.calls(), [])
+            code, result = env.send(parent=None, extra=["--parent-id-from-env"])
+            self.assertEqual(code, 0, result)
+            self.assertTrue(env.state_path(parent="agy-parent-42").exists())
+            code, _ = env.send(
+                parent="p-1", extra=["--parent-id-from-env"], topic="theme-b"
+            )
+            self.assertEqual(code, 2)
+        with mock.patch.dict(os.environ, clear=False):
+            os.environ.pop("ANTIGRAVITY_CONVERSATION_ID", None)
+            code, result = env.send(
+                parent=None, extra=["--parent-id-from-env"], topic="theme-c"
+            )
+            self.assertEqual(code, 2, result)
+
+    def test_antigravity_argv_ndjson_stdin_settings_and_history_redaction(self):
+        env = Env(self, "codex", real=True, target="antigravity")
+        env.scenario(
+            [
+                env.dir.preflight(sid="agy-1"),
+                env.dir.reply(sid="agy-1", text="了解しました。"),
+                env.dir.reply(sid="agy-1", text="再開回答。"),
+            ]
+        )
+        code, result = env.send(text=REQUEST + "- 例: 日本語と絵文字🙂\n")
+        self.assertEqual(code, 0, result)
+        code, result = env.send(text="続きの質問")
+        self.assertEqual(code, 0, result)
+
+        preflight, main, follow = env.calls()
+        expected_settings = {
+            "agentMode": "",
+            "toolPermission": "request-review",
+            "permissions": {"deny": ["write_file(*)", "command(*)"]},
+        }
+        for index, call in enumerate((preflight, main, follow)):
+            argv = call["argv"]
+            self.assertEqual(
+                argv[:5],
+                ["--input-format", "stream-json", "--output-format", "stream-json", "--settings"],
+            )
+            self.assertEqual(call.get("settings_content"), expected_settings)
+            settings_path = Path(call["settings_path"])
+            self.assertFalse(settings_path.exists())
+            self.assertFalse(settings_path.parent.exists())
+            if index == 0:
+                self.assertIn("--mode", argv)
+                self.assertEqual(argv[argv.index("--mode") + 1], "plan")
+                self.assertNotIn("--resume", argv)
+            else:
+                self.assertNotIn("--mode", argv)
+                self.assertEqual(argv[argv.index("--resume") + 1], "agy-1")
+            # stdin は UTF-8 NDJSON 1 行
+            raw_stdin = call["stdin"]
+            self.assertTrue(raw_stdin.endswith("\n"))
+            self.assertEqual(len(raw_stdin.splitlines()), 1)
+            msg = json.loads(raw_stdin)
+            self.assertEqual(msg["event"], "user")
+            self.assertIsInstance(msg["message"]["content"], str)
+
+        main_msg = json.loads(main["stdin"])
+        self.assertIn("日本語と絵文字🙂", main_msg["message"]["content"])
+
+        _, state_text = env.state()
+        self.assertIn("日本語と絵文字🙂", state_text)
+        self.assertNotIn(str(env.exe), state_text)
+        self.assertNotIn(str(env.stubs), state_text)
+        for call in (preflight, main, follow):
+            self.assertNotIn(call["settings_path"], state_text)
+        shown_argvs = self.history_argv(state_text)
+        self.assertEqual(len(shown_argvs), 3)
+        for shown in shown_argvs:
+            self.assertEqual(shown[0], "agy")
+            self.assertEqual(shown[shown.index("--settings") + 1], "<settings-file>")
+
+    def test_antigravity_workspace_edit_allowance_and_refusals(self):
+        deny_all = {
+            "agentMode": "",
+            "toolPermission": "request-review",
+            "permissions": {"deny": ["write_file(*)", "command(*)"]},
+        }
+        deny_command_only = {
+            "agentMode": "",
+            "toolPermission": "request-review",
+            "permissions": {"deny": ["command(*)"]},
+        }
+        for caller in ("codex", "claude"):
+            with contextlib.closing(Env(self, caller, target="antigravity")) as env:
+                (env.root / "notes.md").write_text("x", encoding="utf-8")
+                env.scenario([env.dir.preflight(), env.dir.reply()])
+                # 1. --edit-path・空の --allow-edit・新規 --kind auto + --allow-edit は送信前拒否
+                for kind, extra in (
+                    ("request", ["--edit-path", "notes.md"]),
+                    ("request", ["--allow-edit", "編集してよい", "--edit-path", "notes.md"]),
+                    ("request", ["--allow-edit", ""]),
+                    ("request", ["--allow-edit", "   "]),
+                    ("auto", ["--allow-edit", "編集してよい"]),
+                ):
+                    with self.subTest(caller=caller, kind=kind, extra=extra):
+                        code, result = env.send(kind=kind, extra=extra)
+                        self.assertEqual(code, 2, result)
+                        self.assertEqual(result["status"], "refused")
+                        self.assertIs(result["sent"], False)
+                        self.assertEqual(env.calls(), [])
+                        self.assertEqual(env.topic_files(), [])
+
+                # 2. 手動 --kind request で --allow-edit 指定時のみワークスペース編集許可（重複時は最後を採用）
+                permission = "最後の許可原文"
+                env.scenario(
+                    [
+                        env.dir.preflight(sid="agy-edit"),
+                        env.dir.reply(sid="agy-edit", text="初回編集回答"),
+                        env.dir.reply(sid="agy-edit", text="許可なし手動回答"),
+                        env.dir.reply(sid="agy-edit", text="自動回答"),
+                        env.dir.reply(sid="agy-edit", text="後続編集回答"),
+                    ]
+                )
+                code, result = env.send(
+                    extra=["--allow-edit", "最初の原文", "--allow-edit", permission]
+                )
+                self.assertEqual(code, 0, result)
+                preflight_call, main_call = env.calls()
+                self.assertEqual(preflight_call.get("settings_content"), deny_all)
+                self.assertEqual(main_call.get("settings_content"), deny_command_only)
+                _, state_text = env.state()
+                self.assertIn(
+                    f"- 権限指定: --settings <settings-file>（workspace-write (deny command)）（ユーザー許可の原文: {permission}）",
+                    state_text,
+                )
+                self.assertNotIn("最初の原文", state_text)
+
+                # 3. 次回の許可なし再開（手動・自動）では再び read-only（非継承）
+                code, result = env.send(text="次の確認")
+                self.assertEqual(code, 0, result)
+                self.assertEqual(env.calls()[2].get("settings_content"), deny_all)
+                code, result = env.send(kind="auto", text="自動返信")
+                self.assertEqual(code, 0, result)
+                self.assertEqual(env.calls()[3].get("settings_content"), deny_all)
+                _, state_text = env.state()
+                self.assertIn(
+                    "- 権限指定: --settings <settings-file>（read-only）",
+                    state_text,
+                )
+
+                # 4. 既存テーマへの --kind auto + --allow-edit は送信前拒否
+                before = len(env.calls())
+                code, result = env.send(
+                    kind="auto", text="自動編集試行", extra=["--allow-edit", "許可"]
+                )
+                self.assertEqual(code, 2, result)
+                self.assertEqual(result["status"], "refused")
+                self.assertIs(result["sent"], False)
+                self.assertEqual(len(env.calls()), before)
+
+                # 5. 既存テーマへの手動 --kind request + --allow-edit は当該ターンのみ再び許可
+                code, result = env.send(
+                    text="手動後続の編集", extra=["--allow-edit", "後続も編集してよい"]
+                )
+                self.assertEqual(code, 0, result)
+                self.assertEqual(env.calls()[4].get("settings_content"), deny_command_only)
+                self.assertIn(
+                    "（ユーザー許可の原文: 後続も編集してよい）",
+                    env.state()[1],
+                )
+
+    def test_antigravity_evaluate_errors_mismatch_usage_and_stderr(self):
+        env = Env(self, "codex", target="antigravity")
+        # プリフライト失敗時は本題未送信
+        for index, (name, scene) in enumerate(env.dir.bad_outputs()):
+            with self.subTest(case=name):
+                env.scenario([scene, env.dir.reply()])
+                before = len(env.calls())
+                code, result = env.send(topic=f"theme-{index}")
+                self.assertEqual(code, 3, result)
+                self.assertEqual(len(env.calls()) - before, 1)
+
+        # 再開時 ID 不一致で MARK_MISMATCH 停止
+        env.scenario(
+            [
+                env.dir.preflight(sid="agy-1"),
+                env.dir.reply(sid="agy-1"),
+                env.dir.reply(sid="agy-other"),
+            ]
+        )
+        self.assertEqual(env.send(topic="mismatch-topic")[0], 0)
+        code, result = env.send(topic="mismatch-topic", text="続き")
+        self.assertEqual(code, 3, result)
+        self.assertTrue(env.last_result(topic="mismatch-topic").startswith(common.MARK_MISMATCH))
+        self.assertEqual(env.send(topic="mismatch-topic", kind="auto", text="a")[0], 2)
+        self.assertEqual(env.send(topic="mismatch-topic", text="b")[0], 2)
+
+        # init と result の conversation_id 不一致
+        mismatch_init = antigravity._evaluate(
+            process.ChildResult(
+                0,
+                (
+                    json.dumps({"event": "init", "conversation_id": "id-1"})
+                    + "\n"
+                    + json.dumps(
+                        {
+                            "event": "result",
+                            "result": {
+                                "conversation_id": "id-2",
+                                "status": "SUCCESS",
+                                "response": "ok",
+                            },
+                        }
+                    )
+                    + "\n"
+                ).encode("utf-8"),
+                b"",
+            ),
+            env.stubs / "unused.txt",
+            True,
+            None,
+        )
+        self.assertFalse(mismatch_init.ok)
+        self.assertIn("一致しない", mismatch_init.reason)
+
+        # 非ゼロ終了 + result.error + stderr_tail
+        err_outcome = antigravity._evaluate(
+            process.ChildResult(
+                1,
+                (
+                    json.dumps(
+                        {
+                            "event": "result",
+                            "result": {
+                                "conversation_id": "agy-1",
+                                "status": "ERROR",
+                                "error": {"message": "permission denied"},
+                            },
+                        }
+                    )
+                    + "\n"
+                ).encode("utf-8"),
+                b"stderr detail line",
+            ),
+            env.stubs / "unused.txt",
+            False,
+            "agy-1",
+        )
+        self.assertFalse(err_outcome.ok)
+        self.assertIn("permission denied", err_outcome.reason)
+        self.assertEqual(err_outcome.stderr_tail, "stderr detail line")
+
+        # usage ノートは本題以降のみ
+        usage = {"input_tokens": 12, "output_tokens": 34}
+        env.scenario(
+            [
+                env.dir.patch(env.dir.preflight(sid="agy-u"), usage=usage),
+                env.dir.patch(env.dir.reply(sid="agy-u"), usage=usage),
+            ]
+        )
+        code, result = env.send(topic="usage-topic")
+        self.assertEqual(code, 0, result)
+        usage_notes = [n for n in result["notes"] if n.startswith("使用量: ")]
+        self.assertEqual(len(usage_notes), 1)
+        self.assertIn("input_tokens=12", usage_notes[0])
+        self.assertIn("output_tokens=34", usage_notes[0])
+
+    def test_antigravity_transcript_root_lookup_and_backup(self):
+        env = Env(self, "codex", target="antigravity")
+        self.assertEqual(
+            antigravity._transcript_root(),
+            env.home / ".gemini" / "antigravity-cli" / "brain",
+        )
+        path = env.put_transcript("agy-1", count=3)
+        env.scenario([env.dir.preflight(sid="agy-1"), env.dir.reply(sid="agy-1")])
+        code, result = env.send()
+        self.assertEqual(code, 0, result)
+        self.assertIn("更新した（3 行）", " ".join(result["notes"]))
+        self.assertEqual(env.backup_file("agy-1").read_bytes(), path.read_bytes())
+
+        # 先頭 500 行以内に無く 501 行目以降にだけ child_id がある場合は未取得
+        lines = [json.dumps({"type": "EVENT", "n": i}) for i in range(500)]
+        lines.append(
+            json.dumps({"type": "PLANNER_RESPONSE", "conversationId": "agy-1"})
+        )
+        path.write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+        env.scenario([env.dir.reply(sid="agy-1")])
+        code, result = env.send(text="続き")
+        self.assertEqual(code, 0, result)
+        self.assertIn("確認できない", " ".join(result["notes"]))
+        # 旧バックアップは保持
+        self.assertEqual(env.backup_file("agy-1").read_bytes().count(b"\n"), 3)
+
+        # 別 ID のみ書かれている場合
+        path.write_bytes(env.transcript_lines("someone-else", 3))
+        env.scenario([env.dir.reply(sid="agy-1")])
+        code, result = env.send(text="さらに")
+        self.assertEqual(code, 0, result)
+        self.assertIn("別のセッション", " ".join(result["notes"]))
+
+        # リンク判定された場合は除外（ファイル・途中フォルダ）
+        env.put_transcript("agy-1", count=2)
+        for target_suffix in (".jsonl", ".system_generated"):
+            with self.subTest(link_suffix=target_suffix):
+                with mock.patch.object(
+                    antigravity,
+                    "is_link",
+                    side_effect=lambda p, s=target_suffix: str(p).endswith(s),
+                ):
+                    env.scenario([env.dir.reply(sid="agy-1")])
+                    code, result = env.send(text="リンク確認")
+                self.assertEqual(code, 0, result)
+                self.assertIn("リンク", " ".join(result["notes"]))
 
 
 if __name__ == "__main__":

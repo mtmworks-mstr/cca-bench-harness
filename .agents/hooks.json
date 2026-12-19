@@ -36,6 +36,15 @@
       }
     ]
   },
+  "log-cleanup": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "uv run --no-cache --project .. --locked --no-sync --offline python -X utf8 ../.harness/scripts/cleanup_logs.py --hook --env antigravity",
+        "timeout": 10
+      }
+    ]
+  },
   "venv-notice": {
     "SessionStart": [
       {

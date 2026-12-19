@@ -108,6 +108,7 @@ uv --cache-dir <repository-root>/uv.cache sync
 | `harness.py validate` | 設定、必須ファイル、役割定義、文書の参照先、共通ファイルへの環境固有記述の混入などを検査します。`--env codex`・`--env claude`・`--env antigravity` を付けると共通部分とその環境だけを検査します（省略時は設定済みの全環境） |
 | `harness.py check` | 構造検査に加え、設定済みのコマンドを実行します。生出力は `.harness/.harness-results/` の実行別ディレクトリに残るため、失敗時は要約から該当ログを確認します |
 | [`.harness/config/harness.toml`](../config/harness.toml) | 検査コマンド、検索範囲、表示上限、ログ先の正本です（導入先の変更は `.harness/config/harness.local.toml` に記載） |
+| [`.harness/config/cleanup.toml`](../config/cleanup.toml) | ログ・実行状態の保持日数（`default_days`、対象ごとの `days`）、実行間隔、有効・無効の設定です（`harness.toml` とは別ファイル。導入先の変更は任意の `cleanup.local.toml` に記載）。変えられる値と手動実行は [ログ・実行状態の保持期間つき削除](operations/log-cleanup.md) を参照してください |
 
 ## 実行環境ごとの有効化手順
 
@@ -125,7 +126,7 @@ uv --cache-dir <repository-root>/uv.cache sync
 ### Claude Code / Antigravity の確認ポイント
 
 - **Claude Code**: リポジトリのルートから起動します（サブディレクトリから起動すると Hook が発火しないことがあります）。`/hooks` で初期有効の Hook を確認・信頼して新しいスレッドで動作を確かめ、`.claude/agents/` の各役割のモデルと推論強度（初期仮設定は `sonnet` / `medium`）がアカウントで利用可能か確認してください。
-- **Antigravity**: `.agents/hooks.json` の内容を確認し、`.agents/agents/*.md` のモデル（初期仮設定は `model: flash`）が利用可能か確認してください。外部調査（`investigate`）は `.agents/plugins/fetch/`（`uvx mcp-server-fetch`）を使用するため、初回実行時はパッケージ取得と対象 URL 取得のためにネットワーク接続が必要です（オフライン環境では利用不可）。`fetch` MCP の実行許可は既定どおり手動承認（必要に応じて利用者の権限設定で許可）とします。また、Terminal Sandbox が有効な環境では確認済みの版の固定（`git add`）で承認プロンプトが出るため、初回承認時に Always Allow を選ぶか、Settings の Command Allowlist に `git add` を登録しておくとスムーズです。
+- **Antigravity**: `.agents/hooks.json` の内容を確認し、`.agents/agents/*.md` のモデル（初期仮設定は `model: flash`）が利用可能か確認してください。外部調査（`investigate`）は `.agents/plugins/fetch/`（`uvx mcp-server-fetch`）を使用するため、初回実行時はパッケージ取得と対象 URL 取得のためにネットワーク接続が必要です（オフライン環境では利用不可）。`fetch` MCP の実行許可は既定どおり手動承認（必要に応じて Settings の **MCP Tools**（Allow）に `fetch_fetch/fetch` を登録して許可）とします。また、Terminal Sandbox が有効な環境では確認済みの版の固定（`git add`）がサンドボックス外実行となり承認プロンプトが出るため、Settings の **Terminal Commands**（Allow）に許可ルールを登録しておくとスムーズです（Linux / macOS では `command(git add)`、Windows シェルではプレフィックス一致が無効なため `command(regex:git add [A-Za-z0-9._/\\-]+)` のように `regex:` 形式で登録します）。
 - **利用しない環境がある場合**: 文書の参照を保ち `validate` のリンク切れを防ぐため、全環境の配布ファイルは残したまま、`.harness/config/harness.local.toml` の `structure.environments` を利用する環境だけに縮小します（詳細は [ローカル設定のマージ規則](harness-overview.md#ローカル設定のマージ規則) を参照）。
 
 ### ナレッジ収集の「記録の促し」（Stop Hook）の調整

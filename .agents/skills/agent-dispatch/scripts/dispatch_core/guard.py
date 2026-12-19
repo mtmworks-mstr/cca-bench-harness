@@ -110,20 +110,41 @@ def protected(path: str, sha256: str):
         raise GuardError(f'cannot protect executable: {error}') from error
 
 
-def _output(argv: list[str]) -> str:
+def _output(argv: list[str], *, include_stderr: bool = False) -> str:
     try:
         result = subprocess.run(argv, shell=False, stdin=subprocess.DEVNULL,
                                 stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                 timeout=10, check=True)
-        return result.stdout.decode('utf-8', errors='replace')
+        stdout = result.stdout.decode('utf-8', errors='replace')
+        if not include_stderr:
+            return stdout
+        stderr = result.stderr.decode('utf-8', errors='replace')
+        return '\n'.join(part for part in (stdout, stderr) if part)
     except (OSError, subprocess.SubprocessError) as error:
         raise GuardError(f'CLI probe failed: {error}') from error
 
 
 def probe(target: str, path: str, sha256: str) -> str:
-    if target not in ('codex', 'claude'):
+    if target not in ('codex', 'claude', 'antigravity'):
         raise GuardError('unknown CLI target')
     with protected(path, sha256):
+        if target == 'antigravity':
+            version = _output([path, '--version'], include_stderr=True).strip()
+            if not re.search(r'\d+\.\d+', version):
+                raise GuardError('CLI product or version not recognized')
+            help_text = _output([path, '--help'], include_stderr=True)
+            required_flags = (
+                '--print',
+                '--output-format',
+                '--conversation',
+                '--resume',
+                '--mode',
+                '--sandbox',
+                '--settings',
+            )
+            if not re.search(r'\busage of agy\b', help_text, re.I) or any(flag not in help_text for flag in required_flags):
+                raise GuardError('required Antigravity CLI features unavailable')
+            return version
         version = _output([path, '--version']).strip()
         if not re.search(r'\b' + target + r'\b', version, re.I) or not re.search(r'\d+\.\d+', version):
             raise GuardError('CLI product or version not recognized')

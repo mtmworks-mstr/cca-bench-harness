@@ -1,4 +1,4 @@
-<!-- harness:begin id=readme sha=80da471af3198d8ae4790195ecba810ff64e3f21 -->
+<!-- harness:begin id=readme sha=f5b52d9943c053b05510306b6daab8b8276479b2 -->
 
 旧版からの再配備では、旧 `.repository-docs/local/index.md` にある独自規定を `.agents-docs/index.md` に移してください。旧配布文書の扱いは[詳細案内](.harness/docs/harness-overview.md)を参照してください。
 
@@ -26,7 +26,7 @@
 | **チーム共有の経験知管理（`repository-memory`）** | セッションの中期記憶・長期経験知を管理し、開始時に索引を自動注入 | 対応（`SessionStart` / `SubagentStart` / `Stop`） | 対応（`SessionStart` / `SubagentStart` / `Stop`） | 一部代替（`SubagentStart` 非対応のため親が `.harness/state/memory/index.md` から選択渡し） |
 | **会話圧縮の保全・復旧（`compact-plus`）** | 圧縮前に履歴バックアップと状態要約を保存し、圧縮後に復旧情報を注入 | 対応（自動 Hook） | 対応（自動 Hook） | 代替運用（段階区切りの分割・手動 `/compact`・計画書外出し） |
 | **サブエージェント履歴管理（`subagent-history`）** | サブエージェント終了時に参照先を記録し、必要時に `list` / `show` CLI で確認 | 対応（自動 Hook・CLI） | 対応（自動 Hook・CLI） | 代替運用（`conversationId` と `transcript.jsonl` を直接参照） |
-| **異種 CLI 間直接依頼（`agent-dispatch`）** | Codex と Claude Code の間で相手側メインエージェントへ直接依頼し、セッションを継続 | 対応 | 対応 | 非対応（対象外） |
+| **異種 CLI 間直接依頼（`agent-dispatch`）** | Codex・Claude Code・Antigravity の間で相手側メインエージェントへ直接依頼し、セッションを継続 | 対応 | 対応 | 対応（`--allow-edit` 対応） |
 | **検索・構造検査 CLI** | 候補絞り込み検索（[`inspect_repo.py`](.harness/scripts/inspect_repo.py)）と構造検査・コマンド実行（[`harness.py`](.harness/scripts/harness.py)） | 対応 | 対応 | 対応 |
 
 ### サブエージェントの定義とモデル

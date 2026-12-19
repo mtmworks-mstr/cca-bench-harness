@@ -26,7 +26,7 @@ STOP_CONFIG = '.agents/skills/repository-memory/references/stop-nudge.json'
 TRANSCRIPT_TAIL = 512 * 1024
 EDIT_TOOLS = {'Edit', 'Write', 'MultiEdit', 'NotebookEdit', 'apply_patch'}
 SUBAGENT_TOOLS = {'Agent', 'Task', 'spawn_agent', 'wait_agent'}
-SCAN_LIMIT = 100
+SCAN_LIMIT = 1000
 OUTPUT_LIMIT = 10000
 # Session folders: sessions/YYYY/MM/<name> and the legacy sessions/<name>. Anything else (uv.cache ...) is not counted.
 SESSION_NAME = re.compile(r'\d{4}-\d{2}-\d{2}-s-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\Z')
@@ -156,13 +156,11 @@ def _session_dirs():
 
 
 def scan_summaries():
-    """Bounded read-only scan: session folders only, newest name first, at most 100.
+    """Bounded read-only scan: session folders only, newest name first, at most SCAN_LIMIT.
 
     Returns ([(name, content, mtime_ns)], incomplete)."""
     found = []
     directories, incomplete = _session_dirs()
-    if len(directories) > SCAN_LIMIT:
-        incomplete = True
     for name, directory in directories[:SCAN_LIMIT]:
         path = directory / 'summary.md'
         try:

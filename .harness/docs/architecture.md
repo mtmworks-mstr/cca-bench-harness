@@ -32,13 +32,17 @@ Skill 名は `delegate-<役割>`、役割名は `investigate`、`implement`、`r
 
 `.agents/hooks.json` は `PreToolUse`（`.agents/hooks/pretool_guard.py` と `guard_rules.json`）および `SessionStart`・`PreInvocation`・`Stop`（`.agents/hooks/memory_context.py`）を登録します。各 Hook は作業ディレクトリが `.agents/` に固定され、`uv run --no-cache --project ..` で起動します。この4件は直接起動への移行を保留した例外です。`.agents/plugins/` には Antigravity 用 MCP プラグイン（`fetch`：`uvx mcp-server-fetch`）を置き、`investigate` が `call_mcp_tool` で外部一次資料の原文を取得します。
 
-Antigravity の `PreToolUse` 入力には `agent_type` 相当の識別情報がないため、Hook 側で役割別のコマンド制限は行いません。役割制限は `.agents/agents/*.md` の `tools` 許可リスト（全役割から `invoke_subagent` を除外し、`investigate` と `review` は `edit_file`・`write_file` も除外。MCP ツールは既定の MCP 継承で自動付与されるため `tools` には記載しない）を第一の防壁とし、共通の `.env` 系・機密パス保護と `guard_rules.json` による `run_command` 先頭トークン規則を `.agents/hooks/pretool_guard.py` が担います。`subagent-history`（`SubagentStop`）・`compact-plus`（`PreCompact` / `PostCompact`）・`SubagentStart`・`agent-dispatch` は非対応であり、履歴確認は `invoke_subagent` が返す `conversationId` と `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`（省略行のみ `transcript_full.jsonl`）の直接参照、子への記憶注入は親が `.harness/state/memory/index.md` から選んで渡す運用、圧縮対策は段階区切りのセッション分割・手動 `/compact`・計画書や Artifact への外出しで補います。
+Antigravity の `PreToolUse` 入力には `agent_type` 相当の識別情報がないため、Hook 側で役割別のコマンド制限は行いません。役割制限は `.agents/agents/*.md` の `tools` 許可リスト（全役割から `invoke_subagent` を除外し、`investigate` と `review` は `edit_file`・`write_file` も除外。MCP ツールは既定の MCP 継承で自動付与されるため `tools` には記載しない）を第一の防壁とし、共通の `.env` 系・機密パス保護と `guard_rules.json` による `run_command` 先頭トークン規則を `.agents/hooks/pretool_guard.py` が担います。`subagent-history`（`SubagentStop`）・`compact-plus`（`PreCompact` / `PostCompact`）・`SubagentStart` は非対応であり、履歴確認は `invoke_subagent` が返す `conversationId` と `<appDataDir>/brain/<conversation-id>/.system_generated/logs/transcript.jsonl`（省略行のみ `transcript_full.jsonl`）の直接参照、子への記憶注入は親が `.harness/state/memory/index.md` から選んで渡す運用、圧縮対策は段階区切りのセッション分割・手動 `/compact`・計画書や Artifact への外出しで補います。
+
+`agent-dispatch` は Codex・Claude Code・Antigravity の 3 環境双方向に対応しており、Antigravity 親からの起動は `run_command` で `BypassSandbox: true` を指定し、Antigravity を子として起動する場合は既定が読取り専用で、`--allow-edit` 指定時のみワークスペース編集を許可します（`--edit-path` 非対応、`command(*)` は拒否）。
 
 ## 共通の設定と検査
 
 `.harness/config/harness.toml` が検索と検査の設定の正本です。`.harness/scripts/inspect_repo.py` はファイル候補と指定範囲を別々に表示します。`.harness/scripts/harness.py` は設定と資料の構造を検査し、設定されたコマンドを実行して短い結果を返します。構造検査は共通部分と環境別の部分に分かれ、`--env` で対象の環境を選べます（省略時は全環境）。生出力は `.harness/.harness-results/` に保存し、Git には含めません。
 
 `.harness/state/memory/` は Git 共有の中期記憶と、採用した長期経験知を扱います。短期記憶はセッション内の作業継続に使い、compact の要約は中期保存の証拠ではありません。索引 `index.md`・`MEMORY.md` などは追跡しない生成物で、`harness.py memory build` と Hook が作ります。詳細は [保存方針](operations/repository-knowledge.md) を参照します。`.harness/state/subagent-history/codex/records/`（Codex）と `.harness/state/subagent-history/claude/records/`（Claude Code）は Git 管理外の履歴メタデータであり、各環境の履歴 Hook が記録します（Antigravity は履歴 Hook を持たないため記録しません）。
+
+3環境とも `SessionStart`（matcher `startup|resume|clear|fork`）に `.harness/scripts/cleanup_logs.py --hook --env <環境名>` を登録し（`.claude/settings.json`、`.codex/hooks.json`、`.agents/hooks.json` のグループ `log-cleanup`）、`.harness` 内のログ・実行状態を保持日数を過ぎたものから24時間に1回削除します。標準出力は出さず、対象・安全策・設定は [ログ・実行状態の保持期間つき削除](operations/log-cleanup.md) に従います。
 
 Codex では、`.codex/hooks.json` は[履歴 Hook](operations/subagent-history.md) と [compact-plus Hook](operations/compact-plus.md) を登録します。後者は `PreCompact` の transcript バックアップと要約、`PostCompact` の状態更新、`SessionStart` と `UserPromptSubmit` の復旧を担当します。要約の正本は `.harness/state/compact-plus/codex/threads/<thread-key>/checkpoint.json`、生の退避物は同じスレッドの `backups/` に置き、いずれも Git 管理外です。[設計書](operations/compact-plus.md) にスレッド識別と障害時の扱いを記します。
 

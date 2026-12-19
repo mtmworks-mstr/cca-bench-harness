@@ -85,6 +85,18 @@
         "hooks": [
           {
             "type": "command",
+            "command": "root=\"$(git rev-parse --show-toplevel)\" && \"$root/.venv/bin/python\" -X utf8 \"$root/.harness/scripts/cleanup_logs.py\" --hook --env codex",
+            "commandWindows": "$root = (git rev-parse --show-toplevel); if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }; if (-not (Test-Path -LiteralPath (Join-Path $root '.venv/Scripts/python.exe') -PathType Leaf)) { [Console]::Error.WriteLine('Missing project Python: .venv/Scripts/python.exe'); exit 1 }; & (Join-Path $root '.venv/Scripts/python.exe') -X utf8 (Join-Path $root '.harness/scripts/cleanup_logs.py') --hook --env codex; exit $LASTEXITCODE",
+            "timeout": 10,
+            "additionalContextLimit": 0
+          }
+        ]
+      },
+      {
+        "matcher": "startup|resume|clear|fork",
+        "hooks": [
+          {
+            "type": "command",
             "statusMessage": ".venv の有無を確認",
             "command": "root=\"$(git rev-parse --show-toplevel)\" && bash \"$root/.harness/scripts/venv_notice.sh\" codex session-start",
             "commandWindows": "$root = (git rev-parse --show-toplevel); & powershell -NoProfile -File (Join-Path $root '.harness/scripts/venv_notice.ps1') session-start",

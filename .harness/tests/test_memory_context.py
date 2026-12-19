@@ -452,7 +452,7 @@ class MemoryHookGenerationTests(unittest.TestCase):
             self.assertIn('有効な記録', context)
             self.assertNotIn('反映済みの記録', context)
 
-    def test_whole_index_is_injected_under_the_limit_whatever_the_candidates(self):
+    def test_whole_index_is_injected_without_incomplete_notice_under_the_limit(self):
         for i in range(101):
             path = self.memory / 'sessions/2026/11' / session_name(i)
             path.mkdir(parents=True)
@@ -463,7 +463,7 @@ class MemoryHookGenerationTests(unittest.TestCase):
             sub = self.context('SubagentStart', env)
             index = (self.memory / 'index.md').read_text(encoding='utf-8')
             self.assertTrue(start.endswith(index) and sub.endswith(index))
-            self.assertIn('不完全', start)
+            self.assertNotIn('不完全', start)
             self.assertNotIn('候補', start)
             self.assertNotIn(session_name(100), start)
             self.assertLess(wire_size('SessionStart', start), 10000)

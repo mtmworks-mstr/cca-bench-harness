@@ -312,7 +312,7 @@ class RegistrationTests(unittest.TestCase):
 
     def test_antigravity_key_is_separate_and_session_start_only(self):
         data = self.load(".agents/hooks.json")
-        self.assertEqual(list(data), ["pretool-guard", "memory-context", "venv-notice"])
+        self.assertEqual(list(data), ["pretool-guard", "memory-context", "log-cleanup", "venv-notice"])
         self.assertEqual(data["venv-notice"], {"SessionStart": [{
             "type": "command",
             "command": "bash ../.harness/scripts/venv_notice.sh antigravity session-start",

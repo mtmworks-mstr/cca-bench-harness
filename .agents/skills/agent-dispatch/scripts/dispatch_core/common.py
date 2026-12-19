@@ -8,9 +8,13 @@ from dataclasses import dataclass, field
 TOPIC_PATTERN = r"[a-z0-9][a-z0-9-]{0,63}"
 ID_PATTERN = r"[A-Za-z0-9-]{1,128}"
 
-AGENT_TYPES = {"codex": "codex-cli", "claude": "claude-code-cli"}
+AGENT_TYPES = {
+    "codex": "codex-cli",
+    "claude": "claude-code-cli",
+    "antigravity": "antigravity-cli",
+}
 TARGET_OF = {"codex": "claude", "claude": "codex"}
-EXE_NAMES = {"codex": "codex", "claude": "claude"}
+EXE_NAMES = {"codex": "codex", "claude": "claude", "antigravity": "agy"}
 
 FIVE_ITEMS = (
     "期待するゴール",

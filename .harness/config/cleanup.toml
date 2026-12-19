@@ -1,0 +1,53 @@
+# ログ・実行状態の保持期間つき自動削除の設定（SessionStart Hook が cleanup_logs.py を呼ぶ）。
+# harness.toml はハーネスの定義なので、削除の設定値はこのファイルに置く。
+# cleanup.local.toml（任意）で変えられるのは、default_days・interval_hours・time_budget_seconds・enabled と、
+# 既存の対象の days・enabled・keep_latest だけ。対象の追加と path などの変更はできない。
+# enabled = false にすると Hook は削除しない（手動実行は enabled を無視する）。
+[cleanup]
+enabled = true
+default_days = 30
+interval_hours = 24
+time_budget_seconds = 4
+
+[cleanup.targets.harness-results]
+path = ".harness/.harness-results"
+pattern = "*"
+exclude = ["deploy-backup", ".cleanup-*"]
+keep_latest = 5
+
+[cleanup.targets.deploy-backup]
+path = ".harness/.harness-results/deploy-backup"
+pattern = "*"
+keep_latest = 3
+time_basis = "self"
+
+[cleanup.targets.compact-plus]
+path = ".harness/state/compact-plus"
+pattern = "*/threads/*"
+unit_lock = "{unit}/.lock"
+
+[cleanup.targets.agent-dispatch-history]
+path = ".harness/state/skills/agent-dispatch"
+pattern = "[0-9][0-9][0-9][0-9]/[0-9][0-9]/*"
+prune_empty_parents = 2
+unit_lock = ".locks/{name}.lock"
+
+[cleanup.targets.agent-dispatch-requests]
+path = ".harness/state/skills/agent-dispatch/requests"
+pattern = "*"
+days = 1
+
+[cleanup.targets.agent-dispatch-locks]
+path = ".harness/state/skills/agent-dispatch/.locks"
+pattern = "*.lock"
+orphan_unless_exists = "[0-9][0-9][0-9][0-9]/[0-9][0-9]/{stem}"
+
+[cleanup.targets.subagent-history]
+path = ".harness/state/subagent-history"
+pattern = "*/records/*.json"
+
+[cleanup.targets.memory-context]
+path = ".harness/state/memory/context"
+pattern = "*/*"
+group_regex = '^([0-9a-f]{64})(?:-stop)?\.(?:json|lock)$'
+unit_lock = "{dir}/{key}.lock"

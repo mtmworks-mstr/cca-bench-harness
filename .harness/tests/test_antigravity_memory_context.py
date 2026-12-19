@@ -293,6 +293,9 @@ class SessionStartTests(IsolatedHookTestCase):
         self.assertEqual(own_lines[0].count("-s-"), 10)
         self.assertTrue(own_lines[0].endswith(" 他"))
 
+    def test_scan_limit_is_1000(self):
+        self.assertEqual(m.SCAN_LIMIT, 1000)
+
 
 class PreInvocationTests(IsolatedHookTestCase):
     def test_invocation_zero_emits_once_and_nonzero_skips(self):

@@ -130,6 +130,217 @@ forbidden = ["forbidden"]
             local.write_text('[structure]\nenvironments = ["codex"]\n', encoding="utf-8")
             self.assertEqual(["codex"], harness.load_config(root)["structure"]["environments"])
 
+    CLEANUP_BASE = '''
+[cleanup]
+enabled = false
+default_days = 30
+interval_hours = 24
+time_budget_seconds = 4
+[cleanup.targets.first]
+path = "state/first"
+pattern = "*"
+keep_latest = 2
+unit_lock = "{unit}/.lock"
+[cleanup.targets.second]
+path = "state/second"
+pattern = "*.lock"
+days = 1
+orphan_unless_exists = "x/{stem}"
+group_regex = '^([0-9a-f]{4})\\.json$'
+'''
+
+    def _cleanup_root(self, temporary: str, extra: str = "") -> Path:
+        root = Path(temporary)
+        path = root / harness.CONFIG
+        path.parent.mkdir(parents=True)
+        path.write_text(config_text(), encoding="utf-8")
+        (root / harness.CLEANUP_CONFIG).write_text(self.CLEANUP_BASE + extra, encoding="utf-8")
+        return root
+
+    def test_cleanup_config_is_read_with_order_and_defaults(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            cleanup = harness.load_cleanup_config(self._cleanup_root(temporary))
+            self.assertIs(False, cleanup["enabled"])
+            self.assertEqual((30, 24, 4), (cleanup["default_days"], cleanup["interval_hours"], cleanup["time_budget_seconds"]))
+            self.assertEqual(["first", "second"], list(cleanup["targets"]))
+            self.assertNotIn("days", cleanup["targets"]["first"])
+            self.assertEqual(1, cleanup["targets"]["second"]["days"])
+            self.assertEqual("{unit}/.lock", cleanup["targets"]["first"]["unit_lock"])
+        config = harness.load_cleanup_config(ROOT)
+        self.assertIsInstance(config["enabled"], bool)  # the shipped value is a rollout switch; do not pin it
+        self.assertEqual(
+            ["harness-results", "deploy-backup", "compact-plus", "agent-dispatch-history",
+             "agent-dispatch-requests", "agent-dispatch-locks", "subagent-history", "memory-context"],
+            list(config["targets"]),
+        )
+        self.assertEqual("self", config["targets"]["deploy-backup"]["time_basis"])
+        self.assertEqual(1, config["targets"]["agent-dispatch-requests"]["days"])
+        self.assertEqual(3, config["targets"]["deploy-backup"]["keep_latest"])
+        self.assertEqual(r"^([0-9a-f]{64})(?:-stop)?\.(?:json|lock)$", config["targets"]["memory-context"]["group_regex"])
+        required = harness.load_config(ROOT)["structure"]["required_files"]
+        self.assertIn(".harness/scripts/cleanup_logs.py", required)
+        self.assertIn(".harness/config/cleanup.toml", required)
+
+    def test_harness_toml_holds_no_cleanup_settings(self) -> None:
+        raw = harness.tomllib.loads((ROOT / harness.CONFIG).read_text(encoding="utf-8"))
+        self.assertNotIn("cleanup", raw)
+        self.assertNotIn("cleanup", harness.load_config(ROOT))
+        text = (ROOT / harness.CONFIG).read_text(encoding="utf-8")
+        self.assertEqual(
+            [".harness/scripts/cleanup_logs.py", ".harness/config/cleanup.toml"],
+            [line.strip().strip(",").strip('"') for line in text.splitlines() if "cleanup" in line],
+        )
+
+    def test_missing_or_malformed_cleanup_file_is_reported(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / harness.CLEANUP_CONFIG).parent.mkdir(parents=True)
+            with self.assertRaisesRegex(harness.HarnessError, "設定ファイルがありません"):
+                harness.load_cleanup_config(root)
+            for content, key in (("not = [valid", "TOML"), ("x = 1\n", "cleanup"), ("[other]\na = 1\n", "other")):
+                with self.subTest(content=content):
+                    (root / harness.CLEANUP_CONFIG).write_text(content, encoding="utf-8")
+                    with self.assertRaisesRegex(harness.HarnessError, key):
+                        harness.load_cleanup_config(root)
+
+    def test_invalid_cleanup_values_are_rejected(self) -> None:
+        cases = (
+            ("days = 0", "first", "days"),
+            ("days = true", "first", "days"),
+            ('days = "30"', "first", "days"),
+            ('path = "../outside"', "first", "path"),
+            ('path = "/abs"', "first", "path"),
+            ('pattern = "a/../b"', "first", "pattern"),
+            ('pattern = "..\\\\b"', "first", "pattern"),
+            ('group_regex = "([0-9"', "first", "group_regex"),
+            ('orphan_unless_exists = "x/y"', "first", "orphan_unless_exists"),
+            ('orphan_unless_exists = "../{stem}"', "first", "orphan_unless_exists"),
+            ('unit_lock = "../x.lock"', "first", "unit_lock"),
+            ('time_basis = "tree"', "first", "time_basis"),
+            ('exclude = "x"', "first", "exclude"),
+            ("keep_latest = 0", "first", "keep_latest"),
+            ('enabled = "yes"', "first", "enabled"),
+            ("unknown_key = 1", "first", "未知のキー"),
+        )
+        for line, _target, key in cases:
+            with self.subTest(line=line):
+                name = line.split(" = ")[0]
+                base = [] if name in ("path", "pattern") else ['path = "state/bad"', 'pattern = "*"']
+                section = "\n[cleanup.targets.bad]\n" + "\n".join([*base, line]) + "\n"
+                with tempfile.TemporaryDirectory() as temporary:
+                    root = self._cleanup_root(temporary, section)
+                    if name in ("path", "pattern"):
+                        other = 'pattern = "*"' if name == "path" else 'path = "state/bad"'
+                        (root / harness.CLEANUP_CONFIG).write_text(
+                            self.CLEANUP_BASE + f"\n[cleanup.targets.bad]\n{other}\n{line}\n", encoding="utf-8")
+                    with self.assertRaisesRegex(harness.HarnessError, key):
+                        harness.load_cleanup_config(root)
+
+    def test_invalid_cleanup_sections_are_rejected(self) -> None:
+        for old, new, key in (
+            ("enabled = false\n", "enabled = 0\n", "cleanup.enabled"),
+            ("default_days = 30\n", "default_days = 0\n", "cleanup.default_days"),
+            ("interval_hours = 24\n", "interval_hours = -1\n", "cleanup.interval_hours"),
+            ("time_budget_seconds = 4\n", 'time_budget_seconds = "4"\n', "cleanup.time_budget_seconds"),
+            ("time_budget_seconds = 4\n", "time_budget_seconds = 4\nextra = 1\n", "未知のキー"),
+            ("time_budget_seconds = 4\n", "time_budget_seconds = 9\n", "cleanup.time_budget_seconds は 8 以下"),
+        ):
+            with self.subTest(new=new):
+                with tempfile.TemporaryDirectory() as temporary:
+                    root = self._cleanup_root(temporary)
+                    path = root / harness.CLEANUP_CONFIG
+                    path.write_text(path.read_text(encoding="utf-8").replace(old, new, 1), encoding="utf-8")
+                    with self.assertRaisesRegex(harness.HarnessError, key):
+                        harness.load_cleanup_config(root)
+
+    def test_local_cleanup_may_change_only_retention_values(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._cleanup_root(temporary)
+            local = root / harness.CLEANUP_LOCAL_CONFIG
+            local.write_text('''
+[cleanup]
+enabled = true
+default_days = 10
+interval_hours = 12
+time_budget_seconds = 2
+[cleanup.targets.first]
+days = 5
+enabled = false
+keep_latest = 7
+[cleanup.targets.second]
+days = 2
+''', encoding="utf-8")
+            cleanup = harness.load_cleanup_config(root)
+            self.assertEqual((True, 10, 12, 2), (cleanup["enabled"], cleanup["default_days"], cleanup["interval_hours"], cleanup["time_budget_seconds"]))
+            self.assertEqual((5, False, 7), tuple(cleanup["targets"]["first"][key] for key in ("days", "enabled", "keep_latest")))
+            self.assertEqual(2, cleanup["targets"]["second"]["days"])
+            self.assertEqual("state/first", cleanup["targets"]["first"]["path"])
+
+    def test_time_budget_upper_bound_applies_to_local_override(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._cleanup_root(temporary)
+            local = root / harness.CLEANUP_LOCAL_CONFIG
+            local.write_text("[cleanup]\ntime_budget_seconds = 8\n", encoding="utf-8")
+            self.assertEqual(8, harness.load_cleanup_config(root)["time_budget_seconds"])
+            local.write_text("[cleanup]\ntime_budget_seconds = 9\n", encoding="utf-8")
+            with self.assertRaisesRegex(harness.HarnessError, "time_budget_seconds は 8 以下"):
+                harness.load_cleanup_config(root)
+
+    def test_local_cleanup_rejects_structural_changes(self) -> None:
+        cases = (
+            ('[cleanup.targets.first]\npath = "state/other"\n', "path"),
+            ('[cleanup.targets.first]\npattern = "**"\n', "pattern"),
+            ('[cleanup.targets.first]\nunit_lock = "x.lock"\n', "unit_lock"),
+            ('[cleanup.targets.second]\ntime_basis = "self"\n', "time_basis"),
+            ('[cleanup.targets.second]\ngroup_regex = "(a)"\n', "group_regex"),
+            ('[cleanup.targets.second]\norphan_unless_exists = "{stem}"\n', "orphan_unless_exists"),
+            ('[cleanup.targets.first]\nexclude = ["a"]\n', "exclude"),
+            ('[cleanup.targets.first]\nprune_empty_parents = 1\n', "prune_empty_parents"),
+            ('[cleanup.targets.first]\nunit = "x"\n', "unit"),
+            ('[cleanup.targets.added]\npath = "state/x"\npattern = "*"\n', "added"),
+            ('[cleanup.targets.added]\ndays = 1\n', "added"),
+            ('[cleanup]\ntargets = 1\n', "targets"),
+            ('[cleanup]\nunknown = 1\n', "unknown"),
+            ('[cleanup]\nbogus = 1\n', "cleanup.bogus"),
+            ('[cleanup.bogus]\nx = 1\n', "cleanup.bogus"),
+            ('[cleanup.targets.first]\nbogus = 1\n', "first.bogus"),
+            ('[cleanup.targets.second]\nbogus = 1\n', "second.bogus"),
+            ('[cleanup.targets]\nfirst = 1\n', "first"),
+        )
+        for content, key in cases:
+            with self.subTest(content=content):
+                with tempfile.TemporaryDirectory() as temporary:
+                    root = self._cleanup_root(temporary)
+                    (root / harness.CLEANUP_LOCAL_CONFIG).write_text(content, encoding="utf-8")
+                    with self.assertRaisesRegex(harness.HarnessError, key):
+                        harness.load_cleanup_config(root)
+
+    def test_local_cleanup_rejects_other_tables(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._cleanup_root(temporary)
+            (root / harness.CLEANUP_LOCAL_CONFIG).write_text("[search]\nmax_files = 1\n", encoding="utf-8")
+            with self.assertRaisesRegex(harness.HarnessError, "search"):
+                harness.load_cleanup_config(root)
+            (root / harness.CLEANUP_LOCAL_CONFIG).write_text("not = [valid", encoding="utf-8")
+            with self.assertRaisesRegex(harness.HarnessError, "ローカル設定"):
+                harness.load_cleanup_config(root)
+
+    def test_cleanup_in_harness_local_toml_points_to_cleanup_local_toml(self) -> None:
+        for content in ("[cleanup]\nenabled = true\n", "[cleanup.targets.first]\ndays = 1\n"):
+            with self.subTest(content=content):
+                with tempfile.TemporaryDirectory() as temporary:
+                    root = self._cleanup_root(temporary)
+                    (root / harness.LOCAL_CONFIG).write_text(content, encoding="utf-8")
+                    with self.assertRaisesRegex(harness.HarnessError, "cleanup.local.toml"):
+                        harness.load_config(root)
+
+    def test_local_cleanup_values_are_still_validated(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = self._cleanup_root(temporary)
+            (root / harness.CLEANUP_LOCAL_CONFIG).write_text("[cleanup.targets.first]\ndays = 0\n", encoding="utf-8")
+            with self.assertRaisesRegex(harness.HarnessError, "days"):
+                harness.load_cleanup_config(root)
+
     def test_invalid_toml_is_actionable(self) -> None:
         with mock.patch.object(harness, "CONFIG", Path(".harness/tests/fixtures/invalid.toml")):
             with self.assertRaisesRegex(harness.HarnessError, "TOML"):

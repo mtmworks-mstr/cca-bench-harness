@@ -22,8 +22,13 @@ def _parser() -> argparse.ArgumentParser:
         prog="dispatch.py", description="異種 CLI への依頼ランナー"
     )
     sub = parser.add_subparsers(dest="command", required=True)
-    detect = sub.add_parser("detect", help="両 CLI の実行ファイルと版を確認する")
+    detect = sub.add_parser("detect", help="CLI の実行ファイルと版を確認する")
     detect.add_argument("--caller", required=True, choices=sorted(AGENT_TYPES))
+    detect.add_argument(
+        "--target",
+        choices=sorted(AGENT_TYPES),
+        help="依頼先（省略時は codex/claude 間の異種側。Antigravity が親のときは必須）",
+    )
     send = sub.add_parser("send", help="テーマへ依頼を送る")
     send.add_argument(
         "--caller", required=True, choices=sorted(AGENT_TYPES), help="親の種別"
@@ -36,7 +41,7 @@ def _parser() -> argparse.ArgumentParser:
     send.add_argument(
         "--parent-id-from-env",
         action="store_true",
-        help="現在 ID と分かる場合だけ、環境変数（CODEX_THREAD_ID / CLAUDE_CODE_SESSION_ID）から取る",
+        help="現在 ID と分かる場合だけ、環境変数（CODEX_THREAD_ID / CLAUDE_CODE_SESSION_ID / ANTIGRAVITY_CONVERSATION_ID）から取る",
     )
     send.add_argument(
         "--request-file", required=True, help="依頼文の UTF-8 ファイル（- で標準入力）"
@@ -50,7 +55,7 @@ def _parser() -> argparse.ArgumentParser:
     send.add_argument(
         "--allow-edit",
         action="append",
-        help="子に編集を許可するユーザー発言の原文。Codex は workspace-write、Claude Code は --edit-path と組で使う",
+        help="子に編集を許可するユーザー発言の原文。Codex・Antigravity はワークスペース書込み、Claude Code は --edit-path と組で使う",
     )
     send.add_argument(
         "--edit-path",
